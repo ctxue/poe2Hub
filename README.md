@@ -28,6 +28,10 @@
 
 ![poe2Hub 物价补丁：把通货价格写进物品名](docs/screenshots/loot.png)
 
+应用物价补丁后进入游戏，地面掉落物的名牌会直接带上价签，比如「5x 宝石匠的棱镜(5.38e)」：
+
+![poe2Hub 游戏内物价补丁效果：掉落名牌直接显示通货价格](docs/screenshots/loot-ingame.png)
+
 ![poe2Hub 掉落过滤：按价值分档生成过滤器](docs/screenshots/loot-filter.png)
 
 价签使用应用时的单价，行情刷新后需要重新应用；补丁会备份并替换客户端资源索引，应用前请退出游戏和 WeGame，游戏更新前先还原。
