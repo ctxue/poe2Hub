@@ -22,6 +22,16 @@
 
 ![poe2Hub 天赋树与已分配路线](docs/screenshots/passive-tree.png)
 
+## 掉落过滤与物价补丁
+
+自动识别国服客户端后，把行情价签写进物品名，比如「剥离石(0.67d)」「完美工匠石(155e)」；也可以按价值分档生成独立过滤器，控制光柱、颜色和音效。两种模式都只写副本，底稿和原文件保持不变。
+
+![poe2Hub 物价补丁：把通货价格写进物品名](docs/screenshots/loot.png)
+
+![poe2Hub 掉落过滤：按价值分档生成过滤器](docs/screenshots/loot-filter.png)
+
+价签使用应用时的单价，行情刷新后需要重新应用；补丁会备份并替换客户端资源索引，应用前请退出游戏和 WeGame，游戏更新前先还原。
+
 装备与天赋截图使用公开的 [PoB 示例构筑](https://pobb.in/h9FYdoZx-3h_)。通货报价来自 [poecurrency.top](https://poecurrency.top/)，采用国服 OCR 数据。
 
 ## 下载与运行

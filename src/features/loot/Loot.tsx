@@ -182,7 +182,7 @@ function BaseLookup({ name, choose }: { name: string; choose: (price: string) =>
   const [offers, setOffers] = useState<Awaited<ReturnType<typeof lookupBase>>>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const request = useRef<AbortController>();
+  const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   async function search(target = league) {
     request.current?.abort();
