@@ -1,0 +1,105 @@
+/* Keep the frame and the content layer distinct in both dark appearances. */
+:root[data-appearance] {
+  --background: #101012;
+  --foreground: #eeeff3;
+  --surface: #18191b;
+  --card: #222326;
+  --secondary: #2b2c30;
+  --line: #ffffff15;
+  --muted: #abaeb8;
+  --workspace-surface: var(--surface);
+  --frame-background: var(--background);
+  background: var(--frame-background);
+}
+
+:root[data-appearance='mica-alt'] {
+  --foreground: #cdd0d5;
+  --muted: #a6a6ad;
+  --workspace-surface: rgb(30 31 34 / 45%);
+  --mica-fallback: linear-gradient(24deg, #0b0a22, #191722 32%, #1d1719 58%, #251614);
+  --frame-background: var(--mica-fallback);
+}
+
+:root[data-appearance='mica-alt'][data-native-mica] {
+  --frame-background: rgb(16 16 18 / 50%);
+  --mica-cool-wash: radial-gradient(
+    ellipse 88% 53% at left bottom,
+    rgb(5 4 57 / 84%),
+    rgb(9 8 47 / 49%) 31%,
+    rgb(15 13 38 / 17%) 66%,
+    transparent
+  );
+  --workspace-surface: radial-gradient(
+    ellipse 65% 47% at left bottom,
+    rgb(63 67 51 / 15%),
+    transparent
+  ), rgb(30 31 34 / 45%);
+  background: var(--mica-cool-wash);
+}
+
+:root[data-appearance='mica-alt'][data-native-mica]:has(.app[hidden]) {
+  background: linear-gradient(var(--frame-background), var(--frame-background)), var(--mica-cool-wash);
+}
+
+/* The two surface tints meet at the workspace border over the same backdrop. */
+:root[data-appearance='mica-alt'][data-native-mica] .app {
+  clip-path: inset(var(--workspace-gap) 0 0);
+}
+:root[data-appearance='mica-alt'][data-native-mica] .app main {
+  box-shadow: 0 0 0 100vmax var(--frame-background);
+}
+:root[data-appearance='mica-alt'][data-native-mica] .app-sidebar {
+  z-index: 1;
+}
+:root:has(.app:not([hidden])) .desktop-bar {
+  position: relative;
+  z-index: 1;
+}
+
+.desktop-bar, .app, .login-screen {
+  background: transparent;
+}
+:root:has(.app:not([hidden])) .desktop-bar,
+.app main {
+  background: var(--workspace-surface);
+  background-attachment: fixed;
+}
+:root:has(.app:not([hidden])) .desktop-bar::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--workspace-gap);
+  background: inherit;
+  pointer-events: none;
+}
+.app main {
+  border-color: var(--line);
+}
+:root:has(.app:not([hidden]) .market-content) .desktop-bar,
+.app main:has(.market-content) {
+  /* The official market is a separate WebView and paints these same corner pixels. */
+  background: #141416;
+}
+.app .app-sidebar nav button.active,
+.app .sidebar-settings[aria-current='page'] {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+:root[data-appearance='mica-alt'] .app :is(.app-sidebar nav button.active, .sidebar-settings[aria-current='page']) {
+  background: rgb(205 208 213 / 11%);
+}
+.app .sidebar-bottom {
+  margin-top: auto;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding-bottom: 2px;
+}
+.app .sidebar-bottom .account-menu { padding-top: 0; }
+.app .sidebar-bottom .sidebar-login { margin: 0; }
+.sidebar-settings { color: var(--muted); }
+.login-screen > .sidebar-settings {
+  position: fixed;
+  left: 10px;
+  bottom: var(--workspace-edge);
+}

@@ -1,0 +1,5 @@
+Chinese passive tree and artwork: WeGame POE2 helper, tree version 0.5.
+https://wegame.gtimg.com/g.2002052-r.4de9d/helper/poe2/assets/tree-DMrX6mR8.js
+https://wegame.gtimg.com/g.2002052-r.4de9d/helper/poe2/assets/sprite-C3UUEZAI.js
+Game data and artwork belong to Grinding Gear Games / their respective owners.
+Retained atlas for historical PoE2 0.5 builds; rendered by poeHub's PoB tree viewer.

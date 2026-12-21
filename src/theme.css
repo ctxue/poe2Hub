@@ -1,0 +1,575 @@
+:root {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-weight: 500;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --secondary: #27272a;
+  --muted: #a1a1aa;
+  --line: #2e2e32;
+  --surface: #111113;
+  --ring: #a1a1aa;
+}
+.app,
+.login-screen {
+  background: var(--background);
+}
+.app[hidden] {
+  display: none;
+}
+main {
+  background: var(--surface);
+  border-radius: 12px;
+}
+.content {
+  scrollbar-color: #3f3f46 transparent;
+}
+.content.characters-content {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.content.characters-content > .characters-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.content.characters-content > .characters-workspace[hidden] {
+  display: none;
+}
+.characters-workspace .character-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.characters-workspace .character-import,
+.characters-workspace .character-sections,
+.characters-content .notice {
+  flex-shrink: 0;
+}
+.character-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+  padding-right: 3px;
+}
+.character-body:not(.is-tree) > .character-layout {
+  height: auto;
+  min-height: 0;
+}
+.character-body:not(.is-tree) .character-primary,
+.character-body:not(.is-tree) .loadout-content,
+.character-body:not(.is-tree) .stats-panel {
+  height: auto;
+  overflow: visible;
+}
+.character-body.is-tree {
+  overflow: hidden;
+  padding-right: 0;
+}
+.character-body.is-tree > .character-layout-tree {
+  height: 100%;
+  min-height: 0;
+}
+.characters-workspace .character-empty {
+  flex: 1;
+  min-height: 0;
+}
+.characters-workspace .character-import {
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.characters-workspace .import-heading label {
+  margin-bottom: 3px;
+}
+.characters-workspace .character-sections {
+  margin: 6px 0 10px;
+  padding: 3px;
+}
+.characters-workspace .character-sections button {
+  min-height: 29px;
+  padding: 5px 12px;
+}
+.characters-workspace .character-layout:not(.equipment-layout) {
+  gap: 16px;
+}
+.characters-workspace .loadout-heading {
+  padding: 3px 0 9px;
+}
+.characters-workspace .skill-loadout {
+  padding: 10px;
+}
+.characters-workspace .skill-loadouts {
+  gap: 8px;
+}
+.characters-workspace .skill-supports {
+  gap: 5px;
+  padding-top: 8px;
+}
+.characters-workspace .stats-panel {
+  padding: 12px;
+}
+.app-sidebar {
+  padding-top: 6px;
+  padding-inline: 8px;
+}
+nav {
+  gap: 6px;
+}
+.app-sidebar nav button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 42px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+@media (max-width: 650px) {
+  .app-sidebar nav button {
+    justify-content: center;
+  }
+}
+.input-row > input {
+  min-width: 0;
+  flex: 1;
+}
+nav button.active {
+  background: #27272a;
+  color: var(--foreground);
+}
+nav button svg {
+  color: inherit;
+}
+.app-card {
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-color: var(--line);
+}
+.game-tip {
+  border-radius: 0;
+  background: #080808;
+  color: #7f7f7f;
+}
+.card-heading {
+  flex-direction: row;
+  align-items: center;
+}
+.card-heading > div {
+  min-width: 0;
+}
+.card-heading p {
+  margin: 6px 0 0;
+}
+.login-box h1 {
+  color: var(--foreground);
+  letter-spacing: -0.5px;
+}
+.login-box > button {
+  width: 100%;
+  height: 40px;
+}
+.login-privacy {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.login-box .login-privacy p {
+  margin: 0 0 8px;
+  font-size: inherit;
+  line-height: inherit;
+}
+.login-privacy summary {
+  width: fit-content;
+  margin-inline: auto;
+  cursor: pointer;
+  padding: 4px 0;
+  color: #d4d4d8;
+}
+.character-empty h2,
+.character-empty > svg {
+  color: #d4d4d8;
+}
+.character-sections {
+  border-radius: 9px;
+  background: #1c1c20;
+  padding: 4px;
+  gap: 3px;
+}
+.character-sections button {
+  min-height: 32px;
+  padding: 7px 16px;
+  border-radius: 6px;
+}
+.character-sections button[aria-pressed='true'] {
+  background: #35353b;
+  color: #fafafa;
+  box-shadow: 0 1px 3px #0003;
+}
+.character-sections button[aria-pressed='true'] span {
+  color: #d4d4d8;
+}
+.character-sections button:not([aria-pressed='true']):hover {
+  background: #27272a;
+  color: #fafafa;
+}
+.equipment-identity h1 {
+  color: var(--foreground);
+}
+.equipment-identity p {
+  color: var(--muted);
+}
+.gear-slot {
+  background: var(--card);
+  border-radius: 8px;
+}
+.gear-slot:has(.gear-item:not(:disabled)):hover,
+.gear-slot.is-selected {
+  background: #202024;
+}
+.gear-label {
+  color: var(--muted);
+}
+.weapon-switch {
+  border-radius: 7px;
+  background: #1c1c20;
+}
+.weapon-switch button {
+  border-radius: 5px;
+  color: var(--muted);
+}
+.weapon-switch button[aria-pressed='true'] {
+  background: #35353b;
+  color: #fafafa;
+}
+.skill-loadout {
+  border-radius: 9px;
+  background: var(--card);
+}
+.skill-main {
+  border-radius: 6px;
+}
+.skill-main:hover,
+.skill-main.is-selected {
+  background: #27272a;
+}
+.skill-main strong {
+  color: #f4f4f5;
+}
+.skill-art {
+  border-radius: 5px;
+  background: #09090b;
+}
+.skill-supports button {
+  border-radius: 5px;
+  background: #27272a;
+  color: #d4d4d8;
+}
+.skill-supports button:hover {
+  background: #3f3f46;
+}
+.stats-panel {
+  border-radius: 10px;
+  background: var(--card);
+  scrollbar-color: #3f3f46 transparent;
+}
+.stats-group dt,
+.stats-footnote {
+  color: var(--muted);
+}
+.stats-group dd {
+  color: var(--foreground);
+}
+.badge {
+  border-radius: 5px;
+  background: #27272a;
+  color: #a1a1aa;
+}
+.account-trigger {
+  border-radius: 8px;
+  color: #a1a1aa;
+}
+.account-trigger:hover {
+  background: #202024;
+}
+.avatar {
+  border-radius: 8px;
+  background: #27272a;
+  color: #e4e4e7;
+}
+.account-popover {
+  border-radius: 10px;
+  background: #18181b;
+  border-color: var(--line);
+  box-shadow: 0 8px 24px #0005;
+}
+.account-popover button:hover {
+  background: #27272a;
+}
+.passive-bottom,
+.tree-attributes {
+  border-radius: 9px;
+  background: #18181bf2;
+  box-shadow:
+    inset 0 0 0 1px #ffffff12,
+    0 4px 15px #0004;
+}
+.tree-attributes summary {
+  color: #e4e4e7;
+}
+.tree-update-status {
+  font-size: 10px;
+  margin: 4px 0;
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .passive-controls {
+    max-width: calc(100% - 32px);
+  }
+  .tree-attributes {
+    top: auto;
+    bottom: 16px;
+  }
+}
+.tree-attributes .stats-panel {
+  background: transparent;
+  box-shadow: none;
+}
+.notice {
+  border-radius: 8px;
+  border-color: var(--line);
+  background: #18181b;
+  color: #d4d4d8;
+}
+.notice.error {
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
+.tree-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.tree-pane[hidden] {
+  display: none;
+}
+button,
+input,
+.gear-slot,
+.skill-loadout,
+.app-card,
+.avatar {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+h1,
+h2,
+h3,
+.skill-main strong,
+.username {
+  font-weight: 600;
+}
+.loadout-content,
+.tool-grid,
+.login-box,
+.account-popover,
+.game-tip[open] {
+  animation: interface-enter 160ms ease-out;
+}
+.tree-pane:not([hidden]) {
+  animation: tree-reveal 150ms ease-out;
+}
+@keyframes interface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes tree-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  input,
+  .gear-slot,
+  .skill-loadout,
+  .app-card,
+  .avatar {
+    transition: none;
+  }
+  .loadout-content,
+  .tool-grid,
+  .login-box,
+  .account-popover,
+  .game-tip[open],
+  .tree-pane:not([hidden]) {
+    animation: none;
+  }
+}
+
+.passive-controls,
+.passive-bottom {
+  transform-origin: left top;
+}
+[data-resize-motion],
+.app-card,
+.login-box,
+.account-popover,
+.character-sections,
+.equipment-stats,
+.notice {
+  transform-origin: left top;
+}
+.tree-attributes {
+  transform-origin: right top;
+}
+.passive-controls button {
+  height: 27px;
+  min-height: 27px;
+  min-width: 27px;
+  padding: 4px 7px;
+  font-size: 10px;
+}
+.passive-controls button svg {
+  width: 13px;
+  height: 13px;
+}
+.passive-bottom {
+  padding: 7px 9px;
+  max-width: min(420px, calc(100% - 32px));
+}
+.tree-attributes > summary {
+  padding: 8px 10px;
+  font-size: 11px;
+}
+.passive-bottom summary {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-node-feedback {
+  opacity: 0;
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 160ms ease,
+    transform 180ms ease;
+  z-index: 5;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #18181bf2;
+  box-shadow:
+    inset 0 0 0 1px #ffffff12,
+    0 4px 16px #0004;
+  color: #d4d4d8;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+.tree-node-feedback[data-visible='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.offline-avatar {
+  margin: auto auto 4px;
+}
+.pob-viewer {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-right: 4px;
+}
+.pob-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+}
+.pob-heading p {
+  font-size: 11px;
+}
+.pob-node {
+  padding: 10px 12px;
+  min-width: 0;
+}
+.pob-node .pob-node {
+  border-left: 1px solid var(--line);
+  margin-top: 10px;
+}
+.pob-node h3 {
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+.pob-node dl {
+  margin: 0;
+}
+.pob-node dl > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 170px) minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+}
+.pob-node dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.pob-node dd {
+  margin: 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.pob-node pre,
+.pob-raw pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.7;
+  background: #09090b;
+  padding: 10px;
+  border-radius: 6px;
+}
+.pob-raw summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+@keyframes floating-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-node-feedback {
+    transition: none;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "identifier": "main-capability",
+  "description": "Only local app UI may invoke core APIs; remote official windows receive no capabilities.",
+  "webviews": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close"
+  ]
+}

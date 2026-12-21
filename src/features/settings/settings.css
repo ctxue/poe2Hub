@@ -1,0 +1,67 @@
+.settings-page {
+  max-width: 770px;
+}
+.settings-appearance {
+  background: var(--card);
+  border-color: var(--line);
+}
+.settings-appearance-heading {
+  padding-bottom: 16px;
+}
+.settings-appearance-heading > svg { color: var(--muted); }
+.settings-appearance-heading p { margin: 3px 0 0; }
+.settings-themes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.settings-themes .settings-theme-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  height: auto;
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--background);
+}
+.settings-themes .settings-theme-option[data-state='on'] {
+  border-color: #a7baf0;
+  background: var(--secondary);
+}
+.settings-theme-preview {
+  --preview-pane: #222326;
+  --preview-ink: #ffffff30;
+  display: grid;
+  grid-template-columns: 12% 1fr;
+  grid-template-rows: 22px 1fr;
+  gap: 4px 7px;
+  height: clamp(100px, 16vw, 154px);
+  padding: 6px 10px 11px;
+  background: #101012;
+}
+.settings-theme-preview[data-preview='mica-alt'] {
+  --preview-pane: rgb(30 31 34 / 45%);
+  background: linear-gradient(24deg, #0d0c2a, #201b2a 35%, #2b1d20 65%, #34201c);
+}
+.settings-preview-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; }
+.settings-preview-bar i { width: 4px; height: 4px; border-radius: 50%; background: var(--preview-ink); }
+.settings-preview-rail { display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: 10px; }
+.settings-preview-rail i { width: 8px; height: 8px; border: 1px solid var(--preview-ink); border-radius: 2px; }
+.settings-preview-pane {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 5px 1fr;
+  gap: 10px 6px;
+  padding: 13px 10px;
+  background: var(--preview-pane);
+  border: 1px solid #ffffff0e;
+  border-radius: 6px;
+}
+.settings-preview-pane i { background: #ffffff0c; border-radius: 3px; }
+.settings-preview-pane i:first-child { grid-column: 1 / -1; width: 42%; background: var(--preview-ink); }
+.settings-theme-description { position: relative; display: grid; gap: 3px; padding: 10px 32px 12px 12px; }
+.settings-theme-description small { color: var(--muted); white-space: normal; }
+.settings-theme-description svg { position: absolute; right: 11px; top: 11px; color: #bbc9f6; }

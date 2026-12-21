@@ -1,0 +1,5 @@
+Original WeGame POE2 helper UI artwork, copyright belongs to the respective owners.
+https://www.wegame.com.cn/helper/poe2/
+https://wegame.gtimg.com/g.2002052-r.4de9d/helper/poe2/assets/button-ui-eCFRS7hO.css
+https://wegame.gtimg.com/g.2002052-r.4de9d/helper/poe2/assets/index-0G4qHpKC.css
+https://wegame.gtimg.com/g.2002052-r.4de9d/helper/poe2/assets/record-item-DK6DTLs9.css

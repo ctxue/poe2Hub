@@ -1,0 +1,12 @@
+{
+  "repository": "Hsiung-Shao/PobTools-zh",
+  "commit": "20609d0abb681d22ebc0e99e6e00715f52014d3f",
+  "sha256": {
+    "items": "c5b6bb0d8b9e1e2d3fb66d8d04ec98a55b446747a12092f2cb8e435f6fec1290",
+    "uniques": "b005f5653067c0266cef796d4137671fb73616ed4bb126698e6add42d9068957",
+    "gems": "10f1e29311bfa208a70ca8d08fd6f45f9116e2297f5678eeb8d2dd4ce98ad6e0",
+    "stats": "1cd05799c6f15b85d5ad65bc05a4b8ae2d423c207749ebcd54ba267da1611b0a",
+    "passives": "4afd96dac44d26814e3a53a9dfd94da6db0abffde11008ccaea15c970c2d3783",
+    "LICENSE": "19a8c07a2cf4aa97b8afcb1752d306f3f1f75798c2187a950dec521b8f5049d5"
+  }
+}

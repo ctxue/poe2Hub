@@ -1,0 +1,57 @@
+# poe2Hub
+
+面向《流放之路 2》国服的 Windows 桌面工具。可以查看通货行情、导入角色构筑，并在本地用 Path of Building 计算换装和天赋调整后的变化。
+
+[下载 Windows x64 版本](https://github.com/ctxue/poe2Hub/releases/latest)
+
+## 通货行情
+
+查看国服通货的买卖走势、五档盘口和历史报价。支持多通货对比、收藏和价格提醒。
+
+![poe2Hub 通货行情与买卖趋势](docs/screenshots/currency.png)
+
+## 角色与装备
+
+导入 WeGame 分享链接或 PoB 码，查看装备、技能和伤害指标。可保存构筑、建立换装清单，或在模拟模式下从零搭建角色。
+
+![poe2Hub 角色装备、技能组合与 DPS 面板](docs/screenshots/equipment.png)
+
+## 天赋树
+
+查看当前构筑的天赋、升华和珠宝插槽。支持编辑天赋、预览分配路线，并用热力图查看不同节点的计算收益。
+
+![poe2Hub 天赋树与已分配路线](docs/screenshots/passive-tree.png)
+
+装备与天赋截图使用公开的 [PoB 示例构筑](https://pobb.in/h9FYdoZx-3h_)。通货报价来自 [poecurrency.top](https://poecurrency.top/)，采用国服 OCR 数据。
+
+## 下载与运行
+
+- **安装版**：从 Releases 下载 Windows x64 安装程序。
+- **便携版**：下载 ZIP，完整解压后运行 `poeHub.exe`。请将 `pob` 资源目录与程序放在同一级。
+- 需要 Windows 10 或 11 和 Microsoft Edge WebView2 Runtime。查看行情、导入构筑和本地计算可用访客模式。访问官方市集时需要官方账号授权。
+- DPS 由本地 PoB 引擎按当前技能、武器组和战斗配置计算。游戏内条件变化时，实际伤害也会变化。
+
+## 本地开发
+
+需要 Node.js 22+、Rust stable、Visual Studio C++ Build Tools 和 WebView2。
+
+```sh
+npm ci
+npm run tauri dev
+npm run lint
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+```sh
+npm run package:zip
+npm run tauri -- build --config src-tauri/tauri.bundle.conf.json --ci
+```
+
+便携包和校验文件输出到 `artifacts/`，安装包输出到 `src-tauri/target/release/bundle/nsis/`。打包只包含程序和运行资源。
+
+## 数据与第三方许可
+
+PoB 桥接来自 [PoB Redux](https://github.com/pobredux/pob-redux)，版本与许可见 [vendor/pob-engine](vendor/pob-engine)。计算数据来自 [PathOfBuildingCommunity](https://github.com/PathOfBuildingCommunity)，中文字典来自 [PobTools-zh](https://github.com/Hsiung-Shao/PobTools-zh)，来源及许可随 [运行资源目录](src-tauri/resources) 保留。游戏贴图归 Grinding Gear Games 或各自权利人所有。
+
+软件使用本机 WebView 保存官方会话，构筑和计算在本地处理。项目与 Grinding Gear Games、腾讯或 WeGame 无官方隶属关系。

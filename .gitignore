@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.tools/
+src-tauri/target/
+logs/
+*.local
+.pob-downloads/
+__pycache__/
+src-tauri/gen/
+artifacts/
+.env
+.env.*

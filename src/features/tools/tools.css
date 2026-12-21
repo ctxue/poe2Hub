@@ -1,0 +1,9 @@
+.tools-directory { display: grid; gap: 18px; }
+.tools-directory header, .tools-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tools-directory header label { display: flex; align-items: center; gap: 8px; width: min(280px, 100%); color: var(--muted); }
+.tools-directory h2 { margin: 0 0 10px; font-size: 13px; }
+.tools-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr)); gap: 10px; }
+.tools-card { display: flex; flex-direction: column; min-width: 0; }
+.tools-card-heading { padding: 14px; flex: 1; }
+.tools-card-footer { padding: 0 14px 12px; }
+.tools-card-footer small { color: var(--muted); }

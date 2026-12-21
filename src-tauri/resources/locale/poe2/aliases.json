@@ -1,0 +1,32 @@
+{
+  "entries": {
+    "{0} to all Attributes": "{0} 全属性",
+    "Create Consecrated Ground on Use": "使用时产生奉献地面",
+    "{0}% increased Armour, Evasion and Energy Shield": "护甲、闪避和能量护盾提高 {0}%",
+    "Non-Channelling Spells have {0}% increased Critical Hit Chance per {1} maximum Mana": "每 {1} 点魔力上限使非吟唱技能的法术暴击几率提高 {0}%",
+    "Broadhead Quiver": "宽矢箭袋",
+    "Adds {0} to {1} Physical Damage to Attacks": "攻击附加 {0} - {1} 物理伤害",
+    "{0} to {1} Physical Thorns Damage": "{0} - {1} 物理荆棘伤害",
+    "{0}% increased Evasion Rating": "闪避值提高 {0}%",
+    "{0}% increased maximum Charges": "能量球上限提高 {0}%",
+    "{0} Life gained for each Enemy hit by Attacks": "每击中一名敌人获得 {0} 点生命",
+    "Bow Attacks have +{0}% Surpassing chance to fire an additional Projectile": "弓类攻击有 +{0}% 的溢出几率发射一个额外投射物",
+    "Gain {0}% of Damage as Extra Lightning Damage": "获得等同于{0}%伤害的额外闪电伤害",
+    "{0}% increased Spirit": "该装备精魂提高 {0}%",
+    "Allocates Celestial Concoction": "配置 绝味佳酿",
+    "Can have 1 additional Crafted Modifier": "可以有 1 个额外工艺词缀",
+    "Gain Unholy Might for 10 seconds when your Minions Revive": "你的召唤生物复活时，获得不洁之力，持续 10 秒",
+    "Your Minions Gain Unholy Might for 10 seconds when they Revive": "你的召唤生物复活时，会获得不洁之力，持续 10 秒",
+    "All Damage dealt by Minions Contributes to Freeze Buildup": "召唤生物造成的所有伤害都会作用于冻结积蓄值",
+    "Trigger Geyser on Flask Use": "使用药剂时触发地泉技能",
+    "Increases and Reductions to Mana Regeneration Rate also apply to Energy Shield Recharge Rate": "魔力再生率的增幅与减益也作用于\n能量护盾充能速度",
+    "Geyser": "间歇冰泉",
+    "Frostflame": "霜焰",
+    "Trigger Elemental Discharge when you Consume Ignite": "消耗点燃时触发元素解放",
+    "{0}% more Spell Damage": "法术伤害总增 {0}%",
+    "{0}% to Fire Resistance": "火焰抗性 {0}%",
+    "Shard of Winter": "凛冬碎片",
+    "Radiant Focus": "辉光法器",
+    "Searing Wand": "灼热法杖"
+  }
+}

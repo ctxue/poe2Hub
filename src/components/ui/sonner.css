@@ -1,0 +1,61 @@
+.toaster[data-sonner-toaster] {
+  font-family: inherit;
+  pointer-events: none;
+}
+
+.toaster .message-toast {
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 8px 8px 13px;
+  border: 1px solid var(--normal-border);
+  border-radius: var(--border-radius);
+  background: var(--normal-bg);
+  color: var(--normal-text);
+  box-shadow:
+    0 6px 22px #0005,
+    0 1px 4px #0003;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+/* Only the current card receives hover. Sonner's stack spacers must not cover the toolbar. */
+.toaster .message-toast[data-front='true'][data-removed='false'] {
+  pointer-events: auto;
+}
+.toaster .message-toast::before,
+.toaster .message-toast::after {
+  pointer-events: none;
+}
+.toaster .message-toast[data-mounted='false'],
+.toaster .message-toast[data-removed='true'][data-swipe-out='false'] {
+  transform: translateY(-4px);
+}
+.toaster .message-toast[data-type='loading'] {
+  padding-right: 13px;
+}
+.toaster .message-description[data-description] {
+  margin-top: 4px;
+  max-height: min(260px, 35vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  white-space: pre-line;
+  color: #b4b4be;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.toaster .message-close {
+  --normal-bg: transparent;
+  --normal-text: var(--muted);
+  --normal-bg-hover: #ffffff12;
+  --normal-border-hover: transparent;
+}
+.toaster .message-close:is(:hover, :focus-visible) {
+  --normal-text: var(--foreground);
+}

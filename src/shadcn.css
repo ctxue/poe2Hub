@@ -1,0 +1,35 @@
+@import 'tailwindcss/theme.css';
+@import 'tailwindcss/utilities.css';
+
+@layer base {
+  /* Registry controls assume Preflight; keep its button reset without resetting game tips. */
+  button {
+    appearance: none;
+    padding: 0;
+    background-color: transparent;
+    background-image: none;
+  }
+  *,
+  ::before,
+  ::after {
+    border: 0 solid;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-primary: #fafafa;
+  --color-primary-foreground: #18181b;
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted);
+  --color-accent: #27272a;
+  --color-accent-foreground: #fafafa;
+  --color-input: #3f3f46;
+  --color-ring: #a1a1aa;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+}

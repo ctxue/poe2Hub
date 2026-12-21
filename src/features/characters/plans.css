@@ -1,0 +1,145 @@
+.pob-tree .route-panel {
+  position: absolute;
+  left: 8px;
+  top: 58px;
+  max-height: calc(100% - 160px);
+  width: 272px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 11px;
+}
+.route-panel > div {
+  display: flex;
+  gap: 6px;
+}
+.route-panel > button {
+  text-align: left;
+  border-radius: 6px;
+  padding: 7px;
+  background: var(--background);
+  color: inherit;
+}
+.route-panel > button:hover {
+  background: #303038;
+}
+.route-panel small {
+  display: block;
+  color: var(--muted);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  line-height: 1.65;
+}
+.upgrade-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.upgrade-inputs > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.app-sheet.plan-sheet {
+  width: min(620px, 80vw);
+  z-index: 80;
+}
+.plan-body {
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+.plan-body p,
+.plan-body small {
+  color: var(--muted);
+  display: block;
+  line-height: 1.7;
+}
+.plan-body form,
+.plan-list > div,
+.plan-list label,
+.plan-list section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-body form input {
+  flex: 1;
+  min-width: 0;
+}
+.plan-list {
+  max-height: 36vh;
+  overflow: auto;
+  flex: none;
+}
+.plan-list > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.plan-list label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plan-list section {
+  width: 100%;
+  color: #efbb87;
+}
+.plan-body table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.plan-body :is(th, td) {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.plan-body :is(th, td):first-child {
+  text-align: left;
+}
+.route-calculation {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  line-height: 1.6;
+}
+.route-calculation summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.route-calculation p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.route-legend {
+  align-items: center;
+}
+.route-legend > div {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.route-legend i {
+  flex: 1;
+  height: 7px;
+}

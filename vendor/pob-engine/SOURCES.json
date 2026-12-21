@@ -1,0 +1,17 @@
+{
+  "bridge": {
+    "repository": "pobredux/pob-redux",
+    "commit": "cefa9992b1882f0a9884e22fc2b1f26606ba39d3",
+    "archiveSha256": "84e3954a5dfe59226d7109daa1854e1fa01a1890ee439843bdb05cdc896b4f0a"
+  },
+  "poe1": {
+    "repository": "PathOfBuildingCommunity/PathOfBuilding",
+    "commit": "55021d35f0c4c60a34a5abc3408966fe219a4174",
+    "archiveSha256": "c5251b38404672c143d6ad667af89d58d3a57f851f0dd1025fbedda84e283ca7"
+  },
+  "poe2": {
+    "repository": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+    "commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+    "archiveSha256": "881c7d5715d6dc6b0aba2dbd4bd9c5f251862f74fc509b7d4fc60703a83251d4"
+  }
+}

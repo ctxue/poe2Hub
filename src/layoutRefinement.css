@@ -1,0 +1,1922 @@
+/* Shared overlays never participate in the document scroll. */
+.app-sheet {
+  position: fixed;
+  z-index: 45;
+  top: var(--sheet-top);
+  right: var(--workspace-edge);
+  bottom: var(--workspace-edge);
+  width: min(520px, 55vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: -16px 0 60px #0006;
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out,
+    visibility 250ms;
+  overflow: hidden;
+}
+.app-sheet.keep-mounted[data-state='closed'] {
+  transform: translateX(24px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.app-sheet:not(.keep-mounted)[data-state='open'] {
+  animation: sheet-enter 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-sheet:not(.keep-mounted)[data-state='closed'] {
+  pointer-events: none;
+  animation: sheet-exit 180ms ease-in both;
+}
+@keyframes sheet-enter {
+  from { opacity: 0; transform: translateX(24px); }
+}
+@keyframes sheet-exit {
+  to { opacity: 0; transform: translateX(24px); }
+}
+@starting-style {
+  .app-sheet.keep-mounted[data-state='open'] {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.app-sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.app-sheet-heading h2 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+.app-sheet .native-trade.is-open {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  overflow: hidden;
+  background: transparent;
+}
+.app-sheet .trade-panel-heading {
+  display: none;
+}
+.app-sheet .native-trade .trade-filters {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  box-shadow: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-height: 42vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+  padding: 10px;
+  margin-top: 8px;
+  width: auto;
+}
+.app-sheet .trade-filters [data-state] > h3 > button {
+  padding: 9px 0;
+  font-size: 11px;
+}
+.app-sheet .trade-filter-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.app-sheet .trade-filters h4 {
+  font-size: 11px;
+  margin: 10px 0 6px;
+}
+.app-sheet .trade-filters .trade-quick-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.app-sheet .trade-official-top {
+  grid-template-columns: minmax(0, 1fr) 120px 85px;
+  gap: 6px;
+}
+.app-sheet .trade-official-actions {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.app-sheet .trade-results {
+  padding-bottom: 8px;
+  scrollbar-gutter: stable;
+  gap: 8px;
+}
+.app-sheet .trade-listing {
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  align-items: start;
+  box-shadow: none;
+}
+.app-sheet .trade-listing-art {
+  grid-row: 1/3;
+  min-height: 80px;
+  padding: 4px 0;
+  opacity: 0.95;
+}
+.app-sheet .trade-listing-art img {
+  max-width: 60px;
+  max-height: 120px;
+  object-fit: contain;
+}
+.app-sheet .trade-listing-content {
+  background: transparent;
+  text-align: left;
+  min-width: 0;
+}
+.app-sheet .trade-listing-content header {
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 6px;
+  background: none;
+}
+.app-sheet .trade-item-title {
+  text-align: left;
+  line-height: 1.5;
+}
+.app-sheet .trade-item-title > strong {
+  font-size: 12px;
+}
+.app-sheet .trade-item-title > span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.app-sheet .trade-item-properties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 2px 10px;
+  padding: 3px 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.app-sheet .trade-item-requirements {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 3px 0;
+}
+.app-sheet .trade-mod-group {
+  padding: 4px 0;
+  border-color: var(--line);
+}
+.app-sheet .trade-mod-group p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #a5b4fc;
+}
+.app-sheet .trade-listing-content footer {
+  justify-content: start;
+  padding: 4px 0;
+  margin: 0;
+}
+.app-sheet .trade-listing-offer {
+  grid-column: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-align: left;
+  padding: 7px 0 0;
+  border-top: 1px solid var(--line);
+}
+.app-sheet .trade-listing-offer > span,
+.app-sheet .trade-listing-offer > small:last-child {
+  display: none;
+}
+.app-sheet .trade-listing-offer .trade-price {
+  font-size: 12px;
+  color: var(--foreground);
+}
+.app-sheet .trade-listing-offer button {
+  width: auto;
+  margin: 0 0 0 auto;
+  height: 27px;
+  padding: 0 10px;
+  font-size: 10px;
+}
+.pob-calculator {
+  --market-width: 0px;
+  --dock-width: 880px;
+  --dock-clearance: 80px;
+  gap: 8px;
+}
+.pob-calculator.market-is-open {
+  --market-width: min(540px, 57vw);
+}
+.pob-calculator .pob-calc-body {
+  scrollbar-width: thin;
+  transition: padding-right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pob-calculator .pob-build-columns:not(.is-tree) {
+  display: block;
+  grid-template-columns: 1fr;
+}
+.pob-calculator .pob-build-content.equipment-layout {
+  display: grid;
+  width: 100%;
+  max-width: none;
+}
+/* Allow the last row to scroll clear of the dock without shrinking the tree. */
+.pob-calculator .pob-build-columns:not(.is-tree) > .pob-build-content {
+  padding-bottom: var(--dock-clearance);
+}
+.pob-calculator .pob-build-content.equipment-layout > .loadout-board {
+  width: min(100%, 720px);
+  max-width: 720px;
+}
+.pob-calculator .pob-skill-groups {
+  max-width: none;
+}
+.pob-calculator .pob-build-content > section:has(.pob-skill-groups) {
+  max-width: 960px;
+}
+.pob-calculator .pob-calculation-settings {
+  padding-right: 230px;
+  min-height: 34px;
+}
+.pob-calculator .pob-calc-toolbar {
+  padding-right: 220px;
+}
+.floating-panel {
+  position: absolute;
+  z-index: 38;
+  top: 4px;
+  right: calc(var(--market-width, 0px) + 8px);
+  bottom: auto;
+  width: 220px;
+  max-width: calc(100% - 16px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 6px 24px #0005;
+  transition:
+    right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.2s;
+  overflow: hidden;
+}
+.floating-panel[data-state='open'] {
+  width: 320px;
+}
+.floating-panel-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+.floating-panel-trigger > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.floating-panel-trigger strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.floating-panel-trigger > svg {
+  transition: transform 0.2s;
+}
+.floating-panel[data-state='open'] .floating-panel-trigger > svg {
+  transform: rotate(180deg);
+}
+.floating-panel-content {
+  padding: 0 12px 12px;
+  max-height: min(65vh, 560px);
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.6;
+  animation: panel-reveal 0.2s ease-out;
+}
+.floating-panel-content p {
+  margin: 5px 0;
+  color: var(--muted);
+}
+.floating-panel .pob-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.floating-panel .pob-stats > div {
+  padding: 6px;
+  background: var(--background);
+  border-radius: 6px;
+}
+.floating-panel .pob-stats dd {
+  margin: 2px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.floating-panel .pob-stats dt {
+  font-size: 10px;
+  color: var(--muted);
+}
+.floating-panel .pob-preview-warning {
+  color: #fbbf24;
+}
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.simulation-form {
+  padding: 14px;
+  display: grid;
+  gap: 14px;
+  overflow: auto;
+}
+.simulation-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.simulation-form select,
+.simulation-controls select {
+  height: 32px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0 8px;
+  min-width: 0;
+}
+.simulation-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--card);
+}
+.simulation-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  width: 110px;
+}
+.simulation-controls input {
+  height: 30px;
+}
+.simulation-controls p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+  flex-basis: 100%;
+}
+.simulation-add-skill {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.simulation-add-skill input {
+  max-width: 270px;
+}
+@media (max-width: 1000px) {
+  .app-sheet {
+    width: 50vw;
+    top: calc(var(--sheet-top) + 26px);
+  }
+  .pob-calculator.market-is-open {
+    --market-width: 51vw;
+  }
+  .app-sheet .trade-official-top {
+    grid-template-columns: 1fr 100px;
+  }
+  .app-sheet .trade-official-top > select:last-child {
+    grid-column: 1/-1;
+  }
+  .app-sheet .trade-filter-fields {
+    grid-template-columns: 1fr;
+  }
+  .pob-calculator .pob-calc-toolbar {
+    padding-right: 0;
+    min-height: 65px;
+    align-content: end;
+  }
+  .floating-panel {
+    top: 0;
+  }
+  .floating-panel[data-state='open'] {
+    width: 280px;
+  }
+}
+@media (max-width: 600px) {
+  .app-sheet {
+    width: calc(100vw - 2 * var(--workspace-edge));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sheet,
+  .floating-panel,
+  .pob-calculator .pob-calc-body {
+    transition: none;
+  }
+  .app-sheet:not(.keep-mounted)[data-state] { animation: none; }
+  .floating-panel-content {
+    animation: none;
+  }
+}
+
+/* Reserve the same toolbar lane for both expanded and collapsed metrics. */
+.pob-calculator .pob-calc-toolbar {
+  padding-right: calc(var(--market-width, 0px) + 330px);
+}
+.pob-calculator .equipment-layout:has(> .equipment-overview) {
+  grid-template-columns: minmax(0, 720px) minmax(220px, 1fr);
+  align-items: start;
+  column-gap: 28px;
+}
+.pob-calculator .equipment-layout > .equipment-overview {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0;
+  background: var(--card);
+  min-width: 0;
+  max-width: 470px;
+}
+.equipment-overview header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.equipment-overview h3 {
+  margin: 0;
+  font-size: 12px;
+}
+.equipment-overview header span,
+.equipment-overview p {
+  font-size: 11px;
+  color: var(--muted);
+}
+.equipment-overview dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  margin: 0;
+}
+.equipment-overview dt {
+  font-size: 10px;
+  color: var(--muted);
+}
+.equipment-overview dd {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.equipment-overview p {
+  margin: 18px 0 0;
+}
+.pob-calculator
+  .equipment-layout:has(> .equipment-overview)
+  > section:not(.loadout-board):not(.equipment-overview) {
+  grid-column: 1/-1;
+}
+.pob-calculator .pob-build-content > .equipment-overview:has(+ section) {
+  order: 0;
+}
+.pob-calculator.market-is-open .equipment-layout:has(> .equipment-overview) {
+  grid-template-columns: 1fr;
+}
+.pob-calculator.market-is-open .equipment-overview {
+  display: none;
+}
+@media (max-width: 1200px) {
+  .pob-calculator .equipment-layout:has(> .equipment-overview) {
+    grid-template-columns: 1fr;
+  }
+  .pob-calculator .equipment-overview {
+    display: none;
+  }
+  .pob-calculator .pob-calc-toolbar {
+    padding-right: 0;
+    min-height: 64px;
+    align-content: end;
+  }
+}
+
+/* Align overlays to the toolbar bottom, never to the window chrome. */
+.pob-calculator .floating-panel {
+  top: var(--overlay-top, 40px);
+}
+.pob-calculator .pob-calc-toolbar {
+  padding-right: 0;
+  min-height: var(--tool-height);
+  gap: 8px;
+  align-content: center;
+  flex-shrink: 0;
+}
+.pob-calculator .pob-calculation-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  flex-shrink: 0;
+  min-height: var(--tool-height);
+  padding: 0 0 4px;
+  margin: 0;
+  box-sizing: border-box;
+}
+.pob-calculator .pob-calculation-settings label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pob-calculator .pob-calculation-settings select {
+  height: 30px;
+  padding: 0 8px;
+  max-width: 210px;
+  font-size: 11px;
+}
+.pob-calculator .pob-build-columns:not(.is-tree) {
+  flex-shrink: 0;
+}
+.pob-calculator .loadout-heading {
+  margin: 0 0 12px;
+  min-height: 38px;
+  align-items: center;
+}
+.pob-calculator .loadout-heading h2 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pob-calculator .loadout-heading p {
+  margin: 3px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.pob-calculator .simulation-controls {
+  margin-right: 340px;
+  flex-shrink: 0;
+}
+@media (max-width: 1000px) {
+  .pob-calculator .pob-calculation-settings {
+    padding-right: 230px;
+    gap: 6px;
+  }
+  .pob-calculator .pob-calculation-settings label {
+    font-size: 10px;
+  }
+  .pob-calculator .pob-calculation-settings select {
+    max-width: 150px;
+  }
+  .pob-calculator .simulation-controls {
+    margin-right: 230px;
+  }
+}
+
+.segmented-control {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--secondary);
+  width: fit-content;
+}
+.segmented-control > button {
+  height: 27px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 11px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.segmented-control > button[data-state='on'] {
+  background: #3f3f46;
+  color: var(--foreground);
+  box-shadow: 0 1px 3px #0003;
+}
+.pob-calculator .character-tabs.segmented-control {
+  margin: 0;
+  display: inline-flex;
+}
+.loadout-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pob-calculator .equipment-layout.equipment-with-skills {
+  display: grid;
+  grid-template-columns: minmax(380px, 640px) minmax(290px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.equipment-left-column {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.equipment-left-column > .loadout-board {
+  width: 100%;
+  max-width: 640px;
+}
+.equipment-left-column > section > h3 {
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+.pob-calculator .equipment-layout.equipment-with-skills > .equipment-skills {
+  grid-column: 2;
+  max-width: 600px;
+  min-width: 0;
+  margin: 0;
+}
+.skills-heading {
+  min-height: 42px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+.skills-heading h3 {
+  font-size: 12px;
+  margin: 0;
+}
+.skills-heading small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.skills-heading p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+}
+.linked-skills {
+  display: grid;
+  gap: 7px;
+}
+.linked-skills > [data-state] {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  overflow: hidden;
+}
+.linked-skill-row {
+  display: grid;
+  grid-template-columns: fit-content(190px) minmax(0, 1fr) 25px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+}
+.linked-skill-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  min-width: 0;
+  color: var(--foreground);
+}
+.linked-skill-main > span:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.linked-skill-main strong {
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.linked-skill-main small {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.skill-icon {
+  width: 29px;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #3f3f46;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--muted);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.skill-icon img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+.linked-skill-main > .skill-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+}
+.linked-skill-main > .skill-icon img {
+  width: 32px;
+  height: 32px;
+  border-radius: 3px;
+}
+.linked-supports {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+}
+.linked-supports .skill-icon {
+  position: relative;
+}
+.linked-supports .skill-icon:before {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 1px;
+  background: #52525b;
+  left: -8px;
+  top: 50%;
+}
+.linked-supports > small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.linked-supports .skill-icon:hover,
+.linked-skill-main:hover .skill-icon {
+  border-color: #a1a1aa;
+  background: var(--secondary);
+}
+.linked-skill-row > h3 {
+  margin: 0;
+}
+.linked-skill-row .skill-settings {
+  padding: 5px;
+  gap: 0;
+  justify-content: center;
+  min-width: 24px;
+}
+.skill-settings > svg:last-child {
+  display: none;
+}
+.skill-edit-fields {
+  padding: 0 10px 2px;
+  display: grid;
+  gap: 8px;
+}
+.skill-edit-fields > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 70px;
+  gap: 8px;
+  align-items: center;
+}
+.skill-edit-fields > div > span {
+  font-size: 11px;
+}
+.skill-edit-fields label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.skill-edit-fields input {
+  height: 27px;
+  width: 44px;
+  padding: 0 4px;
+}
+.skill-add {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.skill-add summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.skill-add .simulation-add-skill {
+  flex-wrap: wrap;
+}
+.skill-add select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 1050px) {
+  .pob-calculator .equipment-layout.equipment-with-skills {
+    grid-template-columns: minmax(320px, 1fr) minmax(280px, 1fr);
+    gap: 16px;
+  }
+  .loadout-actions {
+    gap: 4px;
+  }
+  .loadout-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 850px) {
+  .pob-calculator .equipment-layout.equipment-with-skills {
+    grid-template-columns: 1fr;
+  }
+  .pob-calculator .equipment-layout.equipment-with-skills > .equipment-skills {
+    grid-column: 1;
+  }
+}
+
+/* Stable skill columns: compact primary, aligned supports, native DPS, edit action. */
+.linked-skill-row {
+  grid-template-columns: 160px minmax(60px, 1fr) 75px 25px;
+  gap: 10px;
+}
+.linked-supports .skill-icon:before {
+  display: none;
+}
+.skill-dps {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.skill-dps small {
+  font-size: 9px;
+  color: var(--muted);
+}
+.skill-dps strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.trade-drag-preview {
+  transform: translate(-50%, -50%);
+}
+.ui-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-select-trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ui-select-trigger > span:last-child {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.ui-select-trigger:focus-visible {
+  outline: 1px solid #71717a;
+  outline-offset: 2px;
+}
+.ui-select-trigger[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-select-content {
+  z-index: 100;
+  min-width: var(--radix-select-trigger-width);
+  max-width: min(520px, calc(100vw - 20px));
+  max-height: min(330px, var(--radix-select-content-available-height));
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 10px 30px #0007;
+  overflow: hidden;
+  color: var(--foreground);
+}
+.ui-select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 9px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: default;
+  outline: none;
+  user-select: none;
+  min-height: 28px;
+  box-sizing: border-box;
+}
+.ui-select-item[data-highlighted] {
+  background: var(--secondary);
+}
+.ui-select-item[data-disabled] {
+  opacity: 0.4;
+}
+.ui-select-item > span:first-child {
+  overflow-wrap: anywhere;
+}
+.ui-select-scroll {
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+  color: var(--muted);
+}
+.trade-official-top > .ui-select-trigger,
+.trade-filter-field .ui-select-trigger,
+.trade-quick-filters > .ui-select-trigger,
+.trade-stat-picker > .ui-select-trigger,
+.trade-stat-group-heading > .ui-select-trigger,
+.trade-results-heading .ui-select-trigger,
+.trade-result-sort.ui-select-trigger {
+  width: auto;
+}
+.pob-calculation-settings .ui-select-trigger {
+  max-width: 220px;
+  height: 30px;
+}
+.simulation-controls .ui-select-trigger {
+  width: 100%;
+  height: 30px;
+}
+.simulation-form .ui-select-trigger {
+  width: 100%;
+}
+.pob-tree-toolbar .ui-select-trigger {
+  max-width: 150px;
+  height: 28px;
+}
+@media (max-width: 1200px) {
+  .linked-skill-row {
+    grid-template-columns: 130px minmax(50px, 1fr) 62px 22px;
+    gap: 7px;
+  }
+  .linked-skill-main {
+    gap: 6px;
+  }
+  .skill-dps strong {
+    font-size: 10px;
+  }
+}
+
+/* Compact calculation dock floats above the canvas, leaving its edges visible. */
+.pob-calculator .floating-panel.floating-panel-bottom {
+  position: absolute;
+  top: auto;
+  left: 28px;
+  right: calc(var(--market-width, 0px) + 28px);
+  bottom: 8px;
+  width: auto;
+  max-width: var(--dock-width);
+  margin-inline: auto;
+  z-index: 40;
+  overflow: visible;
+  container: dps-dock / inline-size;
+  background: rgba(24, 24, 27, 0.86);
+  backdrop-filter: blur(16px);
+  border: 1px solid #52525b80;
+  border-radius: 14px;
+  box-shadow: 0 6px 28px #0006;
+  transition:
+    right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pob-calculator.market-is-open .floating-panel.floating-panel-bottom {
+  max-width: 680px;
+}
+.pob-calculator .floating-panel-bottom[data-state='open'] {
+  width: auto;
+}
+.floating-panel-bottom .floating-panel-trigger {
+  padding: 9px 14px;
+  gap: 18px;
+  min-height: 56px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.floating-panel-bottom .floating-panel-trigger > span:first-child {
+  flex-shrink: 0;
+  min-width: 115px;
+}
+.floating-panel-bottom .floating-panel-trigger > span:first-child strong {
+  font-size: 20px;
+}
+.floating-panel-bottom .dps-bottom-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-align: left;
+}
+.dps-bottom-metrics > span {
+  display: grid;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.dps-bottom-metrics small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.dps-bottom-metrics b {
+  font-size: 13px;
+  color: var(--foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.floating-panel-bottom .floating-panel-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 9px);
+  max-height: min(50vh, 440px);
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 -8px 30px #0006;
+  overflow: auto;
+}
+.floating-panel-bottom .pob-stats {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.floating-panel-bottom .pob-stats > div:first-child {
+  grid-column: auto;
+}
+.floating-panel-bottom .pob-stats > div:first-child dd {
+  font-size: 16px;
+}
+.floating-panel-bottom .floating-panel-trigger > svg {
+  transform: rotate(180deg);
+  flex-shrink: 0;
+}
+.floating-panel-bottom[data-state='open'] .floating-panel-trigger > svg {
+  transform: rotate(0);
+}
+.pob-calculator .pob-calculation-settings {
+  padding-right: 0;
+}
+.pob-calculator .simulation-controls {
+  margin-right: 0;
+}
+@container dps-dock (max-width:740px) {
+  .dps-bottom-metrics > span:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container dps-dock (max-width:570px) {
+  .dps-bottom-metrics > span:nth-child(n + 4) {
+    display: none;
+  }
+  .floating-panel-bottom .floating-panel-trigger {
+    gap: 12px;
+  }
+  .floating-panel-bottom .dps-bottom-metrics {
+    gap: 12px;
+  }
+}
+@container dps-dock (max-width:450px) {
+  .dps-bottom-metrics > span:nth-child(n + 3) {
+    display: none;
+  }
+  .floating-panel-bottom .floating-panel-trigger > span:first-child {
+    min-width: 95px;
+  }
+  .floating-panel-bottom .floating-panel-trigger {
+    padding: 8px 10px;
+    gap: 9px;
+  }
+  .dps-bottom-metrics small {
+    font-size: 9px;
+  }
+}
+@container dps-dock (max-width:340px) {
+  .dps-bottom-metrics > span:nth-child(n + 2) {
+    display: none;
+  }
+  .floating-panel-bottom .floating-panel-trigger > span:first-child strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 750px) {
+  .pob-calculator .floating-panel.floating-panel-bottom {
+    left: 16px;
+    right: calc(var(--market-width, 0px) + 16px);
+  }
+  .floating-panel-bottom .pob-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pob-calculator .floating-panel.floating-panel-bottom {
+    transition: none;
+  }
+}
+
+/* Center the complete equipment/skills canvas, slide the same canvas left for market. */
+.pob-calculator .equipment-layout.equipment-with-skills {
+  width: min(100%, 1264px);
+  margin-inline: auto;
+  transform: translateX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pob-calculator.market-is-open .equipment-layout.equipment-with-skills {
+  transform: translateX(calc(-1 * max(0px, (100cqw - 1264px) / 2)));
+}
+/* Measure the actual row inside the scrollbar when aligning the equipment board. */
+.pob-calculator .pob-build-columns {
+  container-type: inline-size;
+}
+.pob-tree-caption {
+  bottom: var(--dock-clearance);
+  text-shadow: 0 1px 3px #000;
+}
+@container (min-width: 1200px) {
+  .pob-tree-caption {
+    bottom: 10px;
+    max-width: calc((100% - var(--dock-width)) / 2 - 20px);
+    text-wrap: balance;
+  }
+}
+/* A finite set of metrics per page; warnings are paginated, never scroll-cropped. */
+.floating-panel-bottom .floating-panel-content {
+  max-height: none;
+  overflow: visible;
+  padding: 12px;
+}
+.dps-details > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.dps-details > header p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.dps-details > header small {
+  font-size: 10px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.dps-detail-tabs.segmented-control {
+  width: 100%;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+.dps-detail-tabs > button {
+  flex: 1;
+  min-width: 40px;
+  height: 25px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+.floating-panel-bottom .dps-details .pob-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.floating-panel-bottom .dps-details .pob-stats > div {
+  padding: 7px 9px;
+}
+.floating-panel-bottom .dps-details .pob-stats dd {
+  font-size: 15px;
+  margin: 2px 0 0;
+}
+.dps-details > footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.dps-details > footer > span {
+  margin-right: auto;
+  font-size: 10px;
+}
+.dps-details > footer button {
+  height: 27px;
+  font-size: 10px;
+}
+.dps-notes {
+  padding-top: 8px;
+}
+.dps-notes > p {
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.dps-notes > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.dps-notes > div > button:first-child {
+  margin-right: auto;
+}
+.dps-notes span {
+  font-size: 10px;
+  color: var(--muted);
+}
+@container dps-dock (max-width:450px) {
+  .floating-panel-bottom .dps-details .pob-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dps-details > header small {
+    display: none;
+  }
+  .dps-details > footer > span {
+    flex-basis: 100%;
+  }
+  .dps-notes > div {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pob-calculator .equipment-layout.equipment-with-skills {
+    transition: none;
+  }
+}
+
+/* Complete details remain visible together, without tabs or an internal scrollbar. */
+.floating-panel-bottom .dps-details .pob-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.floating-panel-bottom .dps-details .pob-stats > div {
+  padding: 6px 8px;
+}
+.floating-panel-bottom .dps-details .pob-stats dd {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.floating-panel-bottom .dps-details .pob-stats dt {
+  font-size: 9px;
+  line-height: 1.4;
+}
+.dps-all-notes {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.dps-all-notes > p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #fbbf24;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@container dps-dock (max-width:500px) {
+  .floating-panel-bottom .dps-details .pob-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .floating-panel-bottom .dps-details .pob-stats > div {
+    padding: 4px 6px;
+  }
+  .floating-panel-bottom .dps-details .pob-stats dd {
+    font-size: 12px;
+  }
+}
+
+.pob-tree-edit-toggle[aria-pressed='true'] {
+  background: #393025;
+  border: 1px solid #b98c49;
+  color: #ffdc8c;
+}
+
+.pob-tree-toolbar {
+  max-width: calc(100% - 12px);
+  box-sizing: border-box;
+  z-index: 12;
+}
+.pob-tree-planning-control {
+  position: relative;
+}
+.pob-tree-planning-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 196px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 1.5;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: 0 4px 16px #0006;
+}
+.pob-tree-planning-control:hover .pob-tree-planning-tip,
+.pob-tree-planning-control:has(:focus-visible) .pob-tree-planning-tip {
+  visibility: visible;
+}
+
+.equipment-tip-actions {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  margin: 8px 0;
+}
+.equipment-tip-actions button {
+  height: 27px;
+  font-size: 10px;
+  padding: 0 10px;
+}
+
+.equipment-tools {
+  display: flex;
+  gap: inherit;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.equipment-tip-actions {
+  flex-wrap: wrap;
+}
+.item-roll-editor {
+  padding: 8px 10px;
+  color: var(--foreground);
+  text-align: left;
+}
+.item-roll-editor > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.item-roll-editor > p {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 6px 0;
+}
+.item-roll-field {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.item-roll-field > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.item-roll-field small {
+  font-size: 10px;
+  color: var(--muted);
+  flex: 1;
+}
+.item-roll-field input {
+  width: 80px;
+  height: 28px;
+}
+.item-roll-field .ui-select-trigger {
+  max-width: 100%;
+  height: auto;
+  min-height: 30px;
+  white-space: normal;
+}
+.item-roll-field .roll-locked {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  color: #71717a;
+}
+.owned-equipment {
+  padding: 12px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.owned-equipment > p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+}
+.owned-equipment-list {
+  overflow: auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  flex: 1;
+}
+.owned-equipment-list article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.owned-equipment-list article > button:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.owned-equipment-list img {
+  width: 40px;
+  height: 48px;
+  object-fit: contain;
+}
+.owned-equipment-list span {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.owned-equipment-list strong {
+  font-size: 12px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.owned-equipment-list small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.pob-calculator .pob-calc-toolbar > .simulation-controls {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  flex: 0 1 auto;
+}
+.pob-calc-toolbar .simulation-controls label,
+.pob-calculator .pob-calculation-settings label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  width: auto;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.pob-calc-toolbar .simulation-controls input {
+  width: 52px;
+}
+.pob-calc-toolbar .simulation-controls .ui-select-trigger {
+  min-width: 48px;
+  max-width: 125px;
+  width: auto;
+}
+.pob-calculator .pob-calc-toolbar > button,
+.pob-calc-toolbar .simulation-controls :is(button, input),
+.pob-calculator .pob-calculation-settings :is(button, input) {
+  height: var(--tool-height);
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.pob-calculator .character-tabs.segmented-control {
+  padding: 2px;
+}
+.pob-calculator .character-tabs.segmented-control > button {
+  height: calc(var(--tool-height) - 4px);
+  min-width: 38px;
+  padding: 0 8px;
+}
+.pob-calc-toolbar > span {
+  flex: 1 0 auto;
+  font-size: 11px;
+  line-height: var(--tool-height);
+  white-space: nowrap;
+}
+.desktop-bar .toolbar-tools :is(button, input, .simulation-bar > span) {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.desktop-bar .toolbar-tools button svg {
+  width: 13px;
+  height: 13px;
+}
+.pob-calc-toolbar .simulation-controls + span {
+  display: inline;
+  color: var(--muted);
+}
+.simulation-gear {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--card);
+  border-radius: 10px;
+}
+.simulation-gear textarea {
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  resize: vertical;
+}
+.simulation-gear + * {
+  display: none;
+}
+.simulation-add-skill {
+  flex-wrap: wrap;
+}
+.simulation-add-skill > .ui-select-trigger {
+  max-width: 100%;
+  width: 100%;
+}
+.skill-slot-count {
+  flex-basis: 100%;
+  font-size: 10px;
+  color: var(--muted);
+}
+.dps-unsupported-details {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.dps-unsupported-details summary {
+  cursor: pointer;
+}
+.dps-unsupported-details section {
+  margin-top: 8px;
+}
+.dps-unsupported-details p {
+  margin: 3px 0;
+}
+
+/* Keep dependent controls with their parent as the grid reflows. */
+.sidebar-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.sidebar-login:hover {
+  background: #27272a;
+}
+.login-box .guest-import {
+  width: 100%;
+  height: 40px;
+  margin-bottom: 18px;
+  background: #202024;
+  border: 1px solid #52525b;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 550;
+}
+.login-box .guest-import:hover {
+  background: #303036;
+  border-color: #a1a1aa;
+}
+:root {
+  --bar-height: 40px;
+  --tool-height: 26px;
+  --workspace-edge: 10px;
+  --workspace-gap: 6px;
+  --sheet-top: calc(var(--bar-height) + var(--workspace-gap) + 52px);
+}
+.desktop-bar {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 680px) minmax(210px, 1fr);
+  align-items: center;
+  height: var(--bar-height);
+  gap: 10px;
+  background: var(--background);
+  user-select: none;
+  /* WebView2 handles the title bar natively, including the empty space in portals. */
+  app-region: drag;
+}
+.desktop-bar :is(button, input, select, a, textarea) {
+  app-region: no-drag;
+}
+.desktop-bar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desktop-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  line-height: 20px;
+  gap: 9px;
+  padding-left: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.desktop-brand img {
+  width: 20px;
+  height: 20px;
+  /* The mirror's pendant puts its visual centre above the image midpoint. */
+  transform: translateY(2px);
+  pointer-events: none;
+}
+.toolbar-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+.mode-toolbar {
+  justify-items: start;
+}
+.desktop-bar .simulation-entry {
+  height: var(--tool-height);
+  padding: 0 9px;
+  font-size: 11px;
+}
+.toolbar-tools > * {
+  grid-area: 1 / 1;
+}
+.toolbar-tools > *,
+.equipment-tools {
+  transition:
+    opacity 130ms ease-out 65ms,
+    transform 170ms ease-out 45ms;
+}
+.toolbar-tools > [inert],
+.equipment-tools[inert] {
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 90ms ease-in,
+    transform 100ms ease-in,
+    visibility 0s 100ms;
+}
+.toolbar-optional {
+  display: grid;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns 180ms ease,
+    margin-right 180ms ease,
+    opacity 150ms ease;
+}
+.toolbar-optional > div {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.toolbar-optional[inert] {
+  grid-template-columns: 0fr;
+  opacity: 0;
+  margin-right: -8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-bar .toolbar-tools > *,
+  .desktop-bar .toolbar-optional,
+  .pob-calculator .equipment-tools {
+    transition: none;
+  }
+}
+.desktop-bar .character-import,
+.desktop-bar .input-row {
+  width: 100%;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  gap: 6px;
+  align-items: center;
+}
+.desktop-bar .character-import label {
+  flex: none;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.desktop-bar .character-import :is(label, input) {
+  color: var(--foreground);
+}
+.desktop-bar .input-row :is(input, button) {
+  height: var(--tool-height);
+  font-size: 11px;
+  padding-block: 0;
+}
+.desktop-bar .input-row input {
+  flex: 1;
+  min-width: 0;
+}
+.desktop-bar .input-row button {
+  padding-inline: 9px;
+  flex: none;
+}
+.window-actions {
+  display: flex;
+  align-self: stretch;
+  margin-left: auto;
+}
+.window-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  background: transparent;
+  color: #d4d4d8;
+}
+.window-actions button:hover {
+  background: #303034;
+  color: white;
+}
+.window-actions button:last-child:hover {
+  background: #c42b1c;
+}
+.login-screen {
+  min-height: calc(100vh - var(--bar-height));
+}
+.app {
+  height: calc(100vh - var(--bar-height));
+  padding: var(--workspace-gap) var(--workspace-edge) var(--workspace-edge) 0;
+  gap: var(--workspace-gap);
+}
+.app main {
+  border: 1px solid #29292e;
+  border-radius: 14px;
+  background: #141416;
+}
+.app .app-sidebar {
+  width: 48px;
+  padding: 2px 4px 0;
+  background: transparent;
+}
+.app .app-sidebar nav button,
+.app .sidebar-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 0;
+  height: 46px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.app .app-sidebar nav button svg {
+  width: 18px;
+  height: 18px;
+}
+.app .app-sidebar nav button.active {
+  color: var(--foreground);
+  background: #29292d;
+}
+.app .account-trigger {
+  justify-content: center;
+}
+.app .account-trigger .username,
+.app .account-trigger > svg {
+  display: none;
+}
+.app .account-popover {
+  width: 54px;
+  left: -2px;
+  padding: 2px;
+}
+.app .account-popover button {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  padding: 7px 0;
+}
+
+.simulation-bar,
+.simulation-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.simulation-bar > span {
+  color: #fafafa;
+  background: #303034;
+  border-radius: 6px;
+  height: var(--tool-height);
+  padding: 0 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.simulation-bar button {
+  height: var(--tool-height);
+  padding: 0 8px;
+  font-size: 11px;
+}
+.simulation-start {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  padding: 24px;
+}
+.simulation-start > div {
+  width: min(100%, 840px);
+  margin: auto;
+}
+.simulation-start h2 {
+  font-size: 20px;
+}
+.simulation-classes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.simulation-classes button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #1d1d20;
+  border: 1px solid #333337;
+}
+.simulation-classes button:hover {
+  background: #29292d;
+  border-color: #64646a;
+}
+.simulation-classes strong {
+  font-size: 14px;
+}
+.simulation-classes span {
+  color: #b4b4bc;
+  line-height: 1.6;
+  font-size: 12px;
+}
