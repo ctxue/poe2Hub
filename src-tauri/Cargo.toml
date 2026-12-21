@@ -1,6 +1,6 @@
 [package]
 name = "poehub"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local Path of Exile 2 companion"
 edition = "2021"
 
