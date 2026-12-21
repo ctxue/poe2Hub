@@ -1,5 +1,5 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Minus, Square, Copy, X, RefreshCw } from 'lucide-react';
+import { Filter, Minus, Square, Copy, X, RefreshCw } from 'lucide-react';
 import { useMessage } from './lib/useMessage';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
@@ -17,6 +17,7 @@ import { EmbeddedPanel } from './features/market/EmbeddedPanel';
 import { Settings } from './features/settings/Settings';
 import { applyAppearance, readAppearance } from './lib/appearance';
 const Currency = lazy(() => import('./features/currency/Currency'));
+const Loot = lazy(() => import('./features/loot/Loot'));
 const Characters = lazy(() => import('./features/characters/Characters').then(({ Characters }) => ({ default: Characters })));
 const Tools = lazy(() => import('./features/tools/Tools').then(({ Tools }) => ({ default: Tools })));
 let sessionRequest: Promise<SessionStatus> | undefined;
@@ -28,6 +29,7 @@ const pages = [
   { id: 'currency', title: '通货', icon: ChartNoAxesCombined },
   { id: 'characters', title: '角色', icon: UserRound },
   { id: 'market', title: '市集', icon: ShoppingBag },
+  { id: 'loot', title: '过滤', icon: Filter },
   { id: 'tools', title: '工具', icon: Wrench },
 ] as const;
 function WindowControls() {
@@ -342,6 +344,9 @@ export function App() {
             )}
             {!restoring && !needsLogin && page === 'market' && (
               <EmbeddedPanel target="market" destination={marketDestination} onError={setError} />
+            )}
+            {!restoring && !needsLogin && page === 'loot' && (
+              <Suspense fallback={<p role="status">正在加载过滤器…</p>}><Loot /></Suspense>
             )}
             {!restoring && !needsLogin && page === 'tools' && (
               <Suspense fallback={<p role="status">正在加载工具…</p>}><Tools

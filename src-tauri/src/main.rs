@@ -2,6 +2,7 @@
 
 mod auth;
 mod currency;
+mod loot;
 mod market;
 mod native_trade;
 mod panel;
@@ -211,6 +212,7 @@ fn main() {
             Ok(())
         })
         .manage(auth::AuthState::default())
+        .manage(loot::State::default())
         .manage(panel::PanelState::default())
         .manage(pob::PobState::default())
         .manage(native_trade::TradeState::default())
@@ -224,6 +226,8 @@ fn main() {
             native_trade::native_trade,
             currency::currency_data,
             currency::price_alert,
+            loot::loot_prices,
+            loot::loot_filter,
             pob::pob_action,
             save_pob_xml
         ])
