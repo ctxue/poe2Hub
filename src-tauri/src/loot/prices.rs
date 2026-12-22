@@ -9,8 +9,9 @@ const INDEX: &str = "_.index.bin";
 const INDEX_MAX: usize = 230_000_000;
 const PREFIX: &str = "poe2Hub_";
 const NAME: usize = 32;
+const PRICE: &str = r"^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?[de]$";
 
-fn digest(bytes: &[u8]) -> String {
+pub(super) fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -138,7 +139,7 @@ fn labeled(original: &[u8], items: &[Item], labels: &[Label]) -> Result<Vec<u8>>
     );
     let table = Table::parse(original)?;
     let mut lookup: HashMap<_, _> = items.iter().map(|i| (i.en.as_str(), i)).collect();
-    let price = regex::Regex::new(r"^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?[de]$")?;
+    let price = regex::Regex::new(PRICE)?;
     let mut data = original.to_vec();
     let mut changes = Vec::new();
     for label in labels {
@@ -173,6 +174,8 @@ pub struct Scan {
     pub path: String,
     pub revision: String,
     pub installed: bool,
+    pub applied: Option<HashMap<String, String>>,
+    pub warning: Option<String>,
     pub items: Vec<Item>,
 }
 
@@ -205,12 +208,54 @@ fn backup(cache: &Path, revision: &str) -> Result<Option<Vec<u8>>> {
     Ok(Some(original))
 }
 
-fn load(root: &Path, cache: &Path) -> Result<Source> {
+// Read the actual price tags, including patches installed by earlier versions.
+// A damaged or missing generated bundle must not prevent restoring the backup.
+fn installed_table(root: &Path, current: Vec<u8>) -> Result<Vec<u8>> {
+    let index = Bundle::unpack(current, INDEX_MAX)?;
+    let record = Record::locate(&index.data, CN)?;
+    drop(index);
+    let hash = record
+        .name
+        .strip_prefix(PREFIX)
+        .context("当前索引没有指向价签副本")?;
+    let bundle = record.load(root)?;
+    ensure!(
+        hash.len() >= 16 && digest(&bundle.encoded).starts_with(hash),
+        "价签副本校验失败"
+    );
+    Ok(record.table(&bundle).to_vec())
+}
+
+fn installed_prices(data: &[u8], items: &[Item]) -> Result<HashMap<String, String>> {
+    let table = Table::parse(data)?;
+    let format = regex::Regex::new(PRICE)?;
+    let mut applied = HashMap::new();
+    for i in items {
+        ensure!(i.row < table.count, "价签副本版本不匹配");
+        let text = table.string(i.row, NAME)?;
+        if text == i.cn {
+            continue;
+        }
+        let price = text
+            .strip_prefix(&i.cn)
+            .and_then(|s| s.strip_prefix('('))
+            .and_then(|s| s.strip_suffix(')'))
+            .filter(|s| format.is_match(s))
+            .context("价签内容无法识别")?;
+        applied.insert(i.en.clone(), price.to_owned());
+    }
+    Ok(applied)
+}
+
+fn load(root: &Path, cache: &Path, inspect: bool) -> Result<Source> {
     let current = index_bytes(root)?;
     let revision = digest(&current);
     let saved = backup(cache, &revision)?;
     let installed = saved.is_some();
-    let original = saved.unwrap_or(current);
+    let (original, active) = match saved {
+        Some(saved) => (saved, inspect.then(|| installed_table(root, current))),
+        None => (current, None),
+    };
     let index = Bundle::unpack(original, INDEX_MAX)?;
     let record = Record::locate(&index.data, CN)?;
     let en = Record::locate(&index.data, EN)?;
@@ -228,10 +273,21 @@ fn load(root: &Path, cache: &Path) -> Result<Source> {
     let source = record.load(root)?;
     let english = en.load(root)?;
     let items = catalog(en.table(&english), record.table(&source))?;
+    let (applied, warning) =
+        match active.map(|result| result.and_then(|data| installed_prices(&data, &items))) {
+            None => (None, None),
+            Some(Ok(prices)) => (Some(prices), None),
+            Some(Err(e)) => (
+                None,
+                Some(format!("无法核验游戏内价签，请先还原补丁再重新应用。{e}")),
+            ),
+        };
     let info = Scan {
         path: root.parent().context("无效安装目录")?.display().to_string(),
         revision,
         installed,
+        applied,
+        warning,
         items,
     };
     Ok(Source {
@@ -243,7 +299,7 @@ fn load(root: &Path, cache: &Path) -> Result<Source> {
 }
 
 pub fn scan(root: &Path, cache: &Path) -> Result<Scan> {
-    Ok(load(root, cache)?.info)
+    Ok(load(root, cache, true)?.info)
 }
 
 fn save_new(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -271,13 +327,19 @@ fn obsolete_resource(root: &Path, previous: Vec<u8>) -> Option<std::path::PathBu
     digest(&data).starts_with(hash).then_some(path)
 }
 
-fn commit(root: &Path, expected: &str, next: &[u8], installed: bool) -> Result<()> {
+fn commit(
+    root: &Path,
+    expected: &str,
+    next: &[u8],
+    installed: bool,
+    check_closed: &dyn Fn() -> Result<()>,
+) -> Result<()> {
     let current = index_bytes(root)?;
     ensure!(
         digest(&current) == expected,
         "游戏已更新或被其他工具修改，请重新检测"
     );
-    ensure_closed()?;
+    check_closed()?;
     atomic_write(&root.join(INDEX), next, true)?;
     if installed {
         if let Some(path) = obsolete_resource(root, current) {
@@ -289,13 +351,23 @@ fn commit(root: &Path, expected: &str, next: &[u8], installed: bool) -> Result<(
 }
 
 pub fn apply(root: &Path, cache: &Path, revision: &str, labels: &[Label]) -> Result<()> {
-    ensure_closed()?;
+    apply_checked(root, cache, revision, labels, &ensure_closed)
+}
+
+fn apply_checked(
+    root: &Path,
+    cache: &Path,
+    revision: &str,
+    labels: &[Label],
+    check_closed: &dyn Fn() -> Result<()>,
+) -> Result<()> {
+    check_closed()?;
     let Source {
         index,
         record,
         source,
         info,
-    } = load(root, cache)?;
+    } = load(root, cache, false)?;
     ensure!(revision == info.revision, "游戏资源发生变化，请重新检测");
     let name_table = labeled(record.table(&source), &info.items, labels)?;
     let mut contents = source.data.clone();
@@ -328,18 +400,33 @@ pub fn apply(root: &Path, cache: &Path, revision: &str, labels: &[Label]) -> Res
         "价签副本校验失败"
     );
     if next != revision {
-        commit(root, revision, &verified.encoded, info.installed)?
+        commit(
+            root,
+            revision,
+            &verified.encoded,
+            info.installed,
+            check_closed,
+        )?
     }
     Ok(())
 }
 
 pub fn restore(root: &Path, cache: &Path, revision: &str) -> Result<()> {
+    restore_checked(root, cache, revision, &ensure_closed)
+}
+
+fn restore_checked(
+    root: &Path,
+    cache: &Path,
+    revision: &str,
+    check_closed: &dyn Fn() -> Result<()>,
+) -> Result<()> {
     ensure!(
         revision.len() == 64 && revision.bytes().all(|c| c.is_ascii_hexdigit()),
         "请重新检测游戏版本"
     );
     let original = backup(cache, revision)?.context("找不到当前补丁对应的备份")?;
-    commit(root, revision, &original, true)
+    commit(root, revision, &original, true, check_closed)
 }
 
 #[cfg(test)]
@@ -366,7 +453,28 @@ mod tests {
         let cache = scratch.path().join("backups");
         let root = scratch.path().join("Bundles2");
         fs::create_dir(&root)?;
-        let original = index_bytes(&game)?;
+        let check_scratch = || {
+            ensure!(
+                root.canonicalize()?.parent() == Some(scratch.path().canonicalize()?.as_path()),
+                "expected disposable folder"
+            );
+            Ok(())
+        };
+        let current = index_bytes(&game)?;
+        let original = if let Some(dir) = std::env::var_os("POE2_TEST_CACHE") {
+            let dir = PathBuf::from(dir);
+            let state = scan(&game, &dir)?;
+            if state.installed {
+                let applied = state.applied.context("expected readable game labels")?;
+                println!("read back {} installed price tags", applied.len());
+                ensure!(!applied.is_empty());
+                backup(&dir, &state.revision)?.context("expected backup")?
+            } else {
+                current
+            }
+        } else {
+            current
+        };
         let index = Bundle::unpack(original.clone(), INDEX_MAX)?;
         for key in [EN, CN] {
             let path = format!("{}.bundle.bin", Record::locate(&index.data, key)?.name);
@@ -418,10 +526,20 @@ mod tests {
             });
         }
         let mut revision = catalog.revision;
+        assert!(
+            apply_checked(&root, &cache, &revision, &labels, &|| bail!("game running")).is_err()
+        );
+        assert!(!cache.exists());
         let mut previous = None;
         for price in ["0.8d", "21e"] {
             labels[0].price = price.into();
-            apply(&root, &cache, &revision, &labels)?;
+            apply_checked(&root, &cache, &revision, &labels, &check_scratch)?;
+            let info = scan(&root, &cache)?;
+            let applied = info.applied.unwrap();
+            assert_eq!(applied.len(), labels.len());
+            for label in &labels {
+                assert_eq!(applied.get(&label.en), Some(&label.price))
+            }
             let updated = Bundle::unpack(index_bytes(&root)?, INDEX_MAX)?;
             let record = Record::locate(&updated.data, CN)?;
             if let Some(path) = previous {
@@ -434,11 +552,17 @@ mod tests {
                 let i = catalog.items.iter().find(|i| i.en == label.en).unwrap();
                 assert_eq!(t.string(i.row, NAME)?, format!("{}({})", i.cn, label.price));
             }
-            assert!(restore(&root, &cache, &revision).is_err());
+            assert!(restore_checked(&root, &cache, &revision, &check_scratch).is_err());
             revision = digest(&index_bytes(&root)?);
         }
-        restore(&root, &cache, &revision)?;
-        assert!(!previous.unwrap().exists());
+        let output = previous.unwrap();
+        let bytes = fs::read(&output)?;
+        fs::write(&output, b"damaged")?;
+        let state = scan(&root, &cache)?;
+        assert!(state.installed && state.applied.is_none() && state.warning.is_some());
+        fs::write(&output, bytes)?;
+        restore_checked(&root, &cache, &revision, &check_scratch)?;
+        assert!(!output.exists());
         assert_eq!(original, index_bytes(&root)?);
         Ok(())
     }

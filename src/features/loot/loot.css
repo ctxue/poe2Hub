@@ -50,6 +50,22 @@
 .loot .loot-ok {
   color: #86dac2;
 }
+.loot-diff {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.loot-diff .loot-bar span {
+  font-size: 11px;
+}
+.loot-price {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.loot-price b {
+  font-weight: 500;
+}
 .loot .loot-warning,
 .loot-warning {
   color: #f4bc84;
@@ -296,6 +312,465 @@
 }
 .loot-offers p {
   overflow-wrap: anywhere;
+}
+.loot-card > .ui-select-trigger,
+.loot-card > input {
+  width: 100%;
+  min-width: 0;
+}
+.loot-filebar {
+  padding: 9px 12px;
+  background: #ffffff05;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.loot-filebar label,
+.loot-code-head label,
+.loot-edit-title,
+.loot-font,
+.loot-swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.loot-filebar label {
+  white-space: nowrap;
+}
+.loot-filebar .loot-actions {
+  gap: 6px;
+  flex: 1;
+  flex-wrap: nowrap;
+}
+.loot-filebar label {
+  margin-right: 6px;
+}
+.loot-filebar .ui-select-trigger {
+  width: clamp(220px, 31vw, 480px);
+}
+.loot-filebar .loot-actions button:not(.ui-select-trigger),
+.loot-edit-head button,
+.loot-save button[aria-label='还原上一版'] {
+  height: 29px;
+}
+.loot-filebar button[aria-label]:not(.ui-select-trigger),
+.loot-edit-head button,
+.loot-save button[aria-label='还原上一版'] {
+  width: 29px;
+  color: var(--muted);
+}
+.loot .loot-dirty {
+  color: #f2c18d;
+}
+.loot-confirm {
+  width: 310px;
+  max-width: min(92vw, 360px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+}
+.loot-confirm .loot-path {
+  color: var(--foreground);
+}
+.loot-confirm small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.loot-confirm form {
+  gap: 12px;
+}
+.loot-matches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.loot-matches button {
+  justify-content: space-between;
+  padding-inline: 6px;
+}
+.loot-matches small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loot-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+.loot-rule-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 40%) minmax(0, 1fr);
+  gap: 14px;
+}
+.loot-library,
+.loot-edit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  background: #ffffff03;
+  border-radius: 11px;
+}
+.loot-library > .loot-bar strong,
+.loot-edit-title strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.loot-library > .loot-bar button {
+  height: 28px;
+}
+.loot-library .loot-add-actions {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.loot-library .loot-add-actions button:first-child:not(:last-child) {
+  color: var(--muted);
+}
+.loot-library .loot-search {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.loot-library .loot-search label:first-child {
+  max-width: none;
+  min-width: 0;
+}
+.loot-library .loot-search input {
+  padding-right: 24px;
+}
+.loot-library .loot-search button[aria-label='清空搜索'] {
+  position: absolute;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+}
+.loot-rule-list,
+.loot-edit {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.loot-rule-list {
+  flex: 1;
+  min-height: 0;
+  scrollbar-gutter: stable;
+  margin-right: -7px;
+  padding-right: 6px;
+}
+.loot-rule-list .loot-rule {
+  width: 100%;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 12px;
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 400;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    color 120ms,
+    background 120ms,
+    border-color 120ms;
+}
+.loot-rule-list .loot-rule:hover {
+  background: #ffffff08;
+}
+.loot-rule-list .loot-rule[aria-pressed='true'] {
+  background: linear-gradient(100deg, #84b6ff22, #8db5ff10);
+  border-color: #88baff55;
+  box-shadow: inset 3px 0 #95c2ff;
+}
+.loot-rule > small {
+  width: 25px;
+  text-align: center;
+  flex: none;
+}
+.loot-rule[aria-pressed='true'] > small {
+  color: #a4c8ff;
+}
+.loot-rule > span:first-of-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.loot-rule strong,
+.loot-rule > span > small,
+.loot-rule-preview span,
+.loot-edit-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.loot-rule strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.loot-rule i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: #f2bc80;
+  border-radius: 50%;
+}
+.loot .loot-kind {
+  flex: none;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  border-radius: 6px;
+  color: #b2c9fa;
+  background: #90b2ff12;
+  border-color: #90b2ff29;
+}
+.loot .loot-kind svg {
+  width: 12px;
+  height: 12px;
+}
+.loot-kind[data-kind='Show'] {
+  color: #86d8bd;
+  background: #54ca9e14;
+  border-color: #54ca9e2b;
+}
+.loot-kind[data-kind='Hide'] {
+  color: #efa59e;
+  background: #f8827414;
+  border-color: #f882742b;
+}
+.loot-library-foot {
+  padding: 8px 0 0 2px;
+  border-top: 1px solid var(--line);
+}
+.loot-edit {
+  gap: 14px;
+  padding: 15px 18px;
+}
+.loot-edit > *:not(textarea) {
+  flex: none;
+}
+.loot-edit-head .loot-actions {
+  gap: 2px;
+  flex: none;
+}
+.loot-edit-head button:hover {
+  color: var(--foreground);
+}
+.loot-edit-head button:last-child:hover {
+  color: #ffa59a;
+  background: #fe716517;
+}
+.loot-rule-preview {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: clamp(80px, 13vh, 145px);
+  padding: 24px 20px 16px;
+  border-radius: 9px;
+  border: 1px solid #ffffff0a;
+  background: radial-gradient(ellipse at center, #53647c35, transparent 80%), #09090ba8;
+}
+.loot-rule-preview small {
+  position: absolute;
+  top: 7px;
+  left: 12px;
+}
+.loot-rule-preview span {
+  border: 1px solid;
+  padding: 4px 10px;
+  line-height: 1.25;
+  box-shadow: 0 3px 14px #0004;
+}
+.loot-rule-preview[data-hidden='true'] span {
+  opacity: 0.55;
+}
+.loot-rule-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.loot-rule-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.loot-rule-fields .ui-select-trigger,
+.loot-rule-fields .segmented-control {
+  width: 100%;
+  height: 30px;
+  min-width: 0;
+}
+.loot-rule-fields .segmented-control button {
+  flex: 1;
+  height: 24px;
+  min-width: 0;
+  padding: 0 3px;
+}
+.loot-rule-fields .segmented-control button[data-state='on']:first-child {
+  background: #53897848;
+  color: #a3e4cd;
+}
+.loot-rule-fields .segmented-control button[data-state='on']:nth-child(2) {
+  background: #a85b5448;
+  color: #ffb0a7;
+}
+.loot-edit .loot-font {
+  gap: 12px;
+}
+.loot-font input {
+  flex: 1;
+  cursor: pointer;
+  accent-color: #a6c8f5;
+  height: 5px;
+}
+.loot-font span {
+  min-width: 34px;
+  text-align: center;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--secondary);
+  font-size: 11px;
+}
+.loot-swatch {
+  position: relative;
+  padding: 0 9px;
+  height: 30px;
+  border: 1px solid var(--line);
+  background: #ffffff04;
+  border-radius: 6px;
+  font:
+    12px Consolas,
+    monospace;
+  letter-spacing: 0.3px;
+}
+.loot-swatch i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid #ffffff24;
+}
+.loot-swatch:hover {
+  border-color: #ffffff40;
+}
+.loot-swatch:focus-within {
+  outline: 1px solid var(--muted);
+}
+.loot-swatch input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.loot-code-head {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  margin-bottom: -6px;
+}
+.loot-code-head button {
+  height: 26px;
+}
+.loot-edit textarea {
+  flex: 1;
+  min-height: 142px;
+  resize: none;
+  font:
+    12px/1.65 Consolas,
+    monospace;
+  background: #09090b66;
+  border-color: var(--line);
+  overflow: auto;
+  scrollbar-width: thin;
+  white-space: pre;
+}
+@media (max-width: 1080px), (max-height: 780px) {
+  .loot:has(.loot-filebar) {
+    gap: 9px;
+  }
+  .loot-edit,
+  .loot-library {
+    padding: 11px;
+    gap: 9px;
+  }
+  .loot-rule-grid {
+    gap: 9px;
+  }
+  .loot-rule-fields {
+    gap: 8px;
+  }
+  .loot-rule-list .loot-rule {
+    padding: 6px;
+    gap: 6px;
+  }
+  .loot-rule-preview {
+    min-height: 67px;
+    padding: 20px 8px 8px;
+  }
+  .loot-rule-preview small {
+    top: 3px;
+    left: 8px;
+  }
+  .loot-rule-fields label {
+    gap: 4px;
+  }
+  .loot-library .loot-add-actions button {
+    padding-inline: 6px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .loot-filebar {
+    padding: 6px 8px;
+  }
+  .loot-swatch {
+    gap: 5px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) {
+  .loot-library > .loot-bar > .loot-actions:first-child {
+    gap: 0;
+    flex-direction: column;
+    align-items: start;
+  }
+  .loot-library > .loot-bar strong {
+    font-size: 12px;
+  }
+  .loot-filebar label,
+  .loot-save > .loot-dirty,
+  .loot-edit-title .loot-kind {
+    display: none;
+  }
+  .loot-filebar .ui-select-trigger {
+    width: 32vw;
+  }
+  .loot-library .loot-search .ui-select-trigger {
+    min-width: 85px;
+    padding: 0 5px;
+  }
+  .loot-rule-list .loot-kind svg {
+    display: none;
+  }
+  .loot-rule strong {
+    font-size: 12px;
+  }
+  .loot .loot-rule-grid {
+    grid-template-columns: minmax(258px, 38%) minmax(0, 1fr);
+  }
 }
 @media (max-width: 1020px) {
   .loot-body {

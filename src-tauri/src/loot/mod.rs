@@ -173,31 +173,83 @@ fn process_prices(
 }
 
 #[tauri::command]
+pub async fn loot_filter_source(
+    window: tauri::Webview,
+    base: Option<String>,
+) -> Result<Option<filter::Source>, String> {
+    super::authorize(&window)?;
+    tauri::async_runtime::spawn_blocking(move || -> Result<_> {
+        let root = filter_dir(&window)?;
+        if let Some(name) = base {
+            return filter::source(&root, &name).map(Some);
+        }
+        let Some(selected) = window
+            .dialog()
+            .file()
+            .set_parent(&window.window())
+            .set_title("选择要复制到游戏过滤目录的底稿")
+            .add_filter("过滤器", &["filter"])
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        let path = selected
+            .into_path()
+            .map_err(|_| anyhow::anyhow!("请选择本地过滤器"))?;
+        filter::import(&root, &path).map(Some)
+    })
+    .await
+    .map_err(|_| "读取底稿中断")?
+    .map_err(|e| format!("{e:#}"))
+}
+
+fn filter_dir(window: &tauri::Webview) -> Result<PathBuf> {
+    Ok(window
+        .path()
+        .document_dir()?
+        .join("My Games")
+        .join("Path of Exile 2"))
+}
+
+#[tauri::command]
+pub fn loot_filter_preview(
+    window: tauri::Webview,
+    rules: Vec<filter::Rule>,
+) -> Result<String, String> {
+    super::authorize(&window)?;
+    filter::render(&rules).map_err(|e| format!("{e:#}"))
+}
+
+#[tauri::command]
 pub async fn loot_filter(
     window: tauri::Webview,
     action: String,
     base: Option<String>,
-    rules: Option<Vec<filter::Rule>>,
+    revision: Option<String>,
+    filename: Option<String>,
+    edit: Option<filter::Edit>,
 ) -> Result<filter::Directory, String> {
     super::authorize(&window)?;
     tauri::async_runtime::spawn_blocking(move || -> Result<_> {
-        let root = window
-            .path()
-            .document_dir()?
-            .join("My Games")
-            .join("Path of Exile 2");
+        let root = filter_dir(&window)?;
         match action.as_str() {
             "list" => {}
             "open" => {
                 fs::create_dir_all(&root)?;
                 tauri_plugin_opener::open_path(&root, None::<&str>)?;
             }
-            "save" => filter::save(
+            "save" | "update" => filter::save(
                 &root,
                 &base.unwrap_or_default(),
-                &rules.context("缺少规则")?,
+                &filename.context("请输入文件名")?,
+                edit.context("请先读取过滤规则")?,
+                action == "update",
             )?,
-            "restore" => filter::restore(&root)?,
+            "restore" => filter::restore(
+                &root,
+                &base.context("请选择文件")?,
+                &revision.context("请先读取文件")?,
+            )?,
             _ => anyhow::bail!("未知过滤操作"),
         }
         filter::list(&root)

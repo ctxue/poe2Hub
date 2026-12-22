@@ -23,9 +23,20 @@ import { fmtTime, useRates } from '../currency/data';
 import { tradeRequest, type TradeCatalog } from '../market/nativeTrade';
 import { lookupBase } from './offers';
 import {
+  compileSource,
+  invalidBlock,
+  marketBlock,
+  replaceMarket,
+  standalone,
+  useSource,
+  type Source,
+} from './filterSource';
+import { FilterActions, FilterBar } from './FilterControls';
+import { RuleEditor } from './RuleEditor';
+import {
   beams,
   buildEntries,
-  core,
+  compareLabels,
   defaults,
   key,
   labelPlan,
@@ -227,14 +238,8 @@ function BaseLookup({ name, choose }: { name: string; choose: (price: string) =>
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
-      {offers && (
-        <p>
-          {offers.length
-            ? '首屏同底材普通装备挂价，点击填入参考值。'
-            : '前 10 条没有可用的普通底材报价，可手动填写。'}
-        </p>
-      )}
-      {offers?.map((o) => (
+      {offers && <p role="status">{offers.message}</p>}
+      {offers?.grouped.map((o) => (
         <div className="loot-bar" key={o.sample}>
           <p>
             {o.count} 件 · {o.low === o.high ? o.low : o.low + ' – ' + o.high}
@@ -309,18 +314,20 @@ function GearPrice({ item, set }: { item: Entry; set: (price: string) => void })
   );
 }
 
-function Listing({
+export function Listing({
   list,
   filter,
   s,
   change,
   loading,
+  applied,
 }: {
   list: Entry[];
   filter: boolean;
   s: Settings;
   change: Change;
   loading: boolean;
+  applied?: Record<string, string> | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(720);
@@ -343,7 +350,7 @@ function Listing({
     >
       <div className="loot-line loot-columns">
         <span>物品</span>
-        <span>{filter ? '折合崇高' : '单价'}</span>
+        <span>{filter ? '折合崇高' : applied ? '游戏内 → 本次' : '单价'}</span>
         <span>{filter ? '掉落样式' : '名称预览'}</span>
         <span>操作</span>
       </div>
@@ -352,6 +359,8 @@ function Listing({
         const gear = item.category === '装备底子';
         const reason = filter && item.tier < 0 && !item.reason ? '缺少可靠汇率' : item.reason;
         const style = filter && item.tier >= 0 ? s.styles[item.tier] : null;
+        const previous = applied && Object.hasOwn(applied, item.en) ? applied[item.en] : '';
+        const next = item.enabled && !reason ? item.price : '';
         return (
           <div className="loot-line" key={item.category + '/' + item.en + '/' + item.cn}>
             <div className="loot-item">
@@ -367,8 +376,24 @@ function Listing({
                 </small>
               </div>
             </div>
-            <span>
-              {filter && item.ex !== null ? Number(item.ex.toFixed(3)) + 'e' : item.price || '—'}
+            <span
+              className="loot-price"
+              title={
+                applied && previous !== next
+                  ? '游戏内 ' + (previous || '无价签') + ' → 本次 ' + (next || '移除价签')
+                  : undefined
+              }
+            >
+              {applied && previous !== next ? (
+                <>
+                  <small>{previous || '无'} → </small>
+                  <b className={next ? 'loot-ok' : 'loot-warning'}>{next || '移除'}</b>
+                </>
+              ) : filter && item.ex !== null ? (
+                Number(item.ex.toFixed(3)) + 'e'
+              ) : (
+                (applied ? next : item.price) || '—'
+              )}
             </span>
             <div className="loot-sample">
               {reason ? (
@@ -441,12 +466,16 @@ export default function Loot() {
   const [scan, setScan] = useState(lastScan);
   const [folder, setFolder] = useState<Directory>();
   const [failure, setFailure] = useState('');
-  const [busy, setBusy] = useState(lastScan ? '' : 'scan');
+  const [busy, setBusy] = useState('scan');
   const [category, setCategory] = useState('');
   const [query, setQuery] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
+  const [changesOnly, setChangesOnly] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const [saved, setSaved] = useState('');
+  const [version, reload] = useState(0);
+  const [panel, setPanel] = useState('source');
+  const showEditor = filter && panel === 'source';
+  const needsRules = filter && (!s.base || panel === 'market');
   const change: Change = (patch) => setSettings((old) => ({ ...old, ...patch }));
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -454,20 +483,25 @@ export default function Loot() {
   }, []);
   useEffect(() => {
     let alive = true;
-    if (!lastScan)
-      void detect()
-        .then((result) => {
-          if (alive) {
-            lastScan = result;
-            setScan(result);
-          }
-        })
-        .catch((e) => {
-          if (alive) setFailure(errorText(e));
-        })
-        .finally(() => {
-          if (alive) setBusy('');
-        });
+    // Recheck on entry, keeping the previous catalog usable during the read.
+    // The launcher may have updated the index since the last visit.
+    void detect()
+      .then((result) => {
+        if (alive) {
+          lastScan = result;
+          setScan(result);
+        }
+      })
+      .catch((e) => {
+        if (alive) {
+          lastScan = undefined;
+          setScan(undefined);
+          setFailure(errorText(e));
+        }
+      })
+      .finally(() => {
+        if (alive) setBusy('');
+      });
     void command<Directory>('loot_filter', { action: 'list' })
       .then((d) => {
         if (alive) setFolder(d);
@@ -492,44 +526,140 @@ export default function Loot() {
     [data?.items, data?.updated, scan, s, now, filter],
   );
   const categories = [...new Set(quotes.map((i) => i.category))];
-  const labels = labelPlan([...quotes, ...gear]);
-  const rules = rulePlan(quotes, s);
-  const plan = JSON.stringify(filter ? [s.base, rules] : labels);
+  const labels = useMemo(
+    () => (filter ? [] : labelPlan([...quotes, ...gear])),
+    [quotes, gear, filter],
+  );
+  const rules = useMemo(() => (needsRules ? rulePlan(quotes, s) : []), [needsRules, quotes, s]);
+  // Debounce tier edits and ignore out-of-order replies.
+  const request = useMemo(() => JSON.stringify(rules), [rules]);
+  const [rendered, setRendered] = useState<{ key: string; text: string; error?: string }>();
+  const waiting = loading || busy === 'scan';
+  useEffect(() => {
+    if (!needsRules || waiting || request === '[]' || quoteError) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void command<string>('loot_filter_preview', { rules: JSON.parse(request) })
+        .then((text) => {
+          if (active) setRendered({ key: request, text });
+        })
+        .catch((e) => {
+          if (active) setRendered({ key: request, text: '', error: errorText(e) });
+        });
+    }, 120);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [needsRules, request, waiting, quoteError]);
+  const market =
+    !needsRules || waiting
+      ? undefined
+      : !rules.length || quoteError
+        ? ''
+        : rendered?.key === request
+          ? rendered.text
+          : undefined;
+  const marketError = rendered?.key === request ? rendered.error : undefined;
+  const editor = useSource(filter ? s.base : null, version, market);
+  const { draft } = editor;
+  const invalid = draft ? invalidBlock(draft) : -1;
+  const marketCount = useMemo(
+    () => draft?.blocks.filter((b, i) => marketBlock(draft.edits.get(i) ?? b)).length ?? 0,
+    [draft],
+  );
+  const names = useMemo(() => {
+    const result = new Map<string, string>();
+    if (filter) {
+      for (const i of quotes) if (i.en && i.cn) result.set(i.en, i.cn);
+      for (const i of scan?.items ?? []) result.set(i.en, i.cn);
+    }
+    return result;
+  }, [scan, filter, quotes]);
+  const applied = !filter && data && !quoteError ? scan?.applied : undefined;
+  const diff = useMemo(() => (applied ? compareLabels(applied, labels) : null), [applied, labels]);
+  const unchanged = diff?.names.size === 0;
+  const comparing = changesOnly && !!diff;
   const term = query.trim().toLowerCase();
   const gearView = category === 'gear';
-  const all = gearView
-    ? gear
-    : quotes.filter((i) => (filter ? i.category === core : !category || i.category === category));
+  const all = comparing
+    ? [...quotes, ...gear].filter((i) => diff.names.has(i.en))
+    : gearView
+      ? gear
+      : quotes.filter((i) => !category || i.category === category);
   const list = all.filter(
     (i) =>
       (!activeOnly || (i.enabled && !i.reason && (!filter || i.tier >= 0))) &&
       (!term || i.cn.includes(term) || i.en?.toLowerCase().includes(term)),
   );
-  const count = filter ? rules.length : labels.length;
+  const count = labels.length;
   const samples = list.filter((i) => i.enabled && !i.reason && (filter ? i.tier >= 0 : i.price));
   const pick = ['Orb of Annulment', 'Chaos Orb', 'Perfect Exalted Orb'].map((n) =>
     samples.find((i) => i.en === n),
   );
   const preview = [...new Set([...pick, ...samples].filter((i): i is Entry => !!i))].slice(0, 3);
   const missing = filter && !!s.base && !folder?.bases.includes(s.base);
-  const ready = filter ? !!folder && !missing && !!data : !!scan;
-  async function operate(action: string, asFilter = filter) {
+  const ready = !!scan && !scan.warning;
+  function resetList() {
+    setCategory('');
+    setActiveOnly(false);
+    setQuery('');
+    setChangesOnly(false);
+  }
+  function selectBase(base: string) {
+    change({ base });
+    setPanel('source');
+    resetList();
+  }
+  function applyMarket(text: string) {
+    if (!draft || invalid >= 0) return;
+    try {
+      editor.update(replaceMarket(draft, text));
+      setPanel('source');
+      resetList();
+      toast.success(text ? '已套用行情分档，可继续编辑规则' : '已移除行情规则');
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  }
+  async function operate(action: string, filename?: string) {
     if (busy) return;
     setBusy(action);
     try {
-      if (asFilter) {
+      if (filter) {
+        let imported: Source | null = null;
+        if (action === 'import') {
+          imported = await command<Source | null>('loot_filter_source', {});
+          if (!imported) return;
+        }
+        const writing = action === 'save' || action === 'update';
         const d = await command<Directory>('loot_filter', {
-          action,
+          action: imported ? 'list' : action,
           base: s.base,
-          rules: action === 'save' ? rules : undefined,
+          filename,
+          revision: draft?.source.revision,
+          edit:
+            writing && draft
+              ? { text: compileSource(draft), revision: draft.source.revision }
+              : undefined,
         });
         setFolder(d);
-        if (action === 'list') setSaved('');
-        if (action === 'save' || action === 'restore') {
-          setSaved(action === 'save' ? plan : '');
-          toast.success(action === 'save' ? '已生成 poe2Hub.filter' : '已恢复上一版过滤器', {
-            description: '请在游戏设置中选择并重新加载 poe2Hub。',
-          });
+        if (imported) selectBase(imported.name);
+        if (action === 'list' || imported) reload((v) => v + 1);
+        if ((writing || action === 'restore') && filename) {
+          if (action !== 'save' || !s.base) editor.discard();
+          if (action === 'save') selectBase(filename);
+          reload((v) => v + 1);
+          toast.success(
+            (action === 'save'
+              ? '已生成并打开 '
+              : action === 'update'
+                ? '已备份并保存 '
+                : '已还原 ') + filename,
+            {
+              description: '请在游戏设置中选择并重新加载 ' + filename.slice(0, -7) + '。',
+            },
+          );
         }
       } else {
         const result = await command<Scan | null>('loot_prices', {
@@ -541,9 +671,9 @@ export default function Loot() {
         lastScan = result;
         setScan(result);
         setFailure('');
-        if (action === 'scan' || action === 'pick') setSaved('');
+
         if (action === 'apply' || action === 'restore') {
-          setSaved(action === 'apply' ? plan : '');
+          resetList();
           toast.success(
             action === 'apply'
               ? '已添加 ' + labels.length + ' 个物品价签，下次启动游戏生效'
@@ -552,7 +682,7 @@ export default function Loot() {
         }
       }
     } catch (e) {
-      if (!asFilter) {
+      if (!filter) {
         setFailure(errorText(e));
         if (action === 'scan') {
           lastScan = undefined;
@@ -573,293 +703,396 @@ export default function Loot() {
           options={tabs}
           onValueChange={(v) => {
             setMode(v);
-            setQuery('');
-            setCategory('');
-            setActiveOnly(false);
+            resetList();
           }}
         />
-        <div className="loot-actions">
-          <small>国服 · 当前赛季{data ? '　同步于 ' + fmtTime(data.updated) : ''}</small>
-          <Button size="sm" variant="outline" disabled={loading} onClick={refresh}>
-            <RefreshCw className={loading ? 'motion-safe:animate-spin' : ''} />
-            刷新行情
-          </Button>
-          <Button
-            size="sm"
-            disabled={!!busy || !ready || !count || loading || !!quoteError || saved === plan}
-            onClick={() => void operate(filter ? 'save' : 'apply')}
-          >
-            {busy ? (
-              <LoaderCircle className="motion-safe:animate-spin" />
-            ) : saved === plan ? (
-              <Check />
-            ) : null}
-            {busy === 'scan'
-              ? '检测游戏中'
-              : busy
-                ? '处理中…'
-                : saved === plan
-                  ? '已应用'
-                  : (filter ? '生成过滤器' : scan?.installed ? '更新价签' : '应用价签') +
-                    ' · ' +
-                    count}
-          </Button>
-        </div>
+        {showEditor ? (
+          <FilterActions
+            key={s.base}
+            base={s.base}
+            folder={folder}
+            busy={busy}
+            run={operate}
+            draft={draft}
+            invalid={invalid}
+            custom={s.outputNames?.[s.base] ?? ''}
+            onName={(value) => change({ outputNames: { ...s.outputNames, [s.base]: value } })}
+            undo={editor.previous ? editor.undo : undefined}
+          />
+        ) : (
+          <div className="loot-actions">
+            <small>国服 · 当前赛季{data ? '　同步于 ' + fmtTime(data.updated) : ''}</small>
+            <Button size="sm" variant="outline" disabled={loading} onClick={refresh}>
+              <RefreshCw className={loading ? 'motion-safe:animate-spin' : ''} />
+              刷新行情
+            </Button>
+            {filter ? (
+              <Button
+                size="sm"
+                disabled={!!busy || !market || !draft || invalid >= 0}
+                onClick={() => market && applyMarket(market)}
+              >
+                <Check />
+                套用到规则 · {rules.length}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={!!busy || !ready || !count || loading || !!quoteError || unchanged}
+                onClick={() => void operate('apply')}
+              >
+                {busy ? (
+                  <LoaderCircle className="motion-safe:animate-spin" />
+                ) : unchanged ? (
+                  <Check />
+                ) : null}
+                {busy === 'scan'
+                  ? '检测游戏中'
+                  : busy
+                    ? '处理中…'
+                    : unchanged
+                      ? '价签已同步'
+                      : (scan?.installed ? '更新价签' : '应用价签') + ' · ' + count}
+              </Button>
+            )}
+          </div>
+        )}
       </header>
-      {(quoteError || (!filter && failure)) && (
+      {filter && (
+        <FilterBar
+          base={s.base}
+          folder={folder}
+          busy={busy}
+          run={operate}
+          panel={panel}
+          setPanel={(v) => {
+            setPanel(v);
+            resetList();
+          }}
+          choose={selectBase}
+        />
+      )}
+      {!showEditor && (quoteError || (filter ? marketError : failure || scan?.warning)) && (
         <div className="loot-warning" role="alert">
-          {[quoteError, !filter && failure].filter(Boolean).join(' · ')}
+          {[quoteError, filter ? marketError : failure || scan?.warning]
+            .filter(Boolean)
+            .join(' · ')}
         </div>
       )}
-      <div className="loot-body">
-        <div className="loot-config">
-          {filter ? (
-            <>
-              <Card className="loot-card">
-                <div className="loot-bar">
-                  <strong>过滤器底稿</strong>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    disabled={!!busy}
-                    title="重新扫描底稿"
-                    onClick={() => void operate('list')}
-                  >
-                    <RefreshCw />
-                  </Button>
-                </div>
-                <Select
-                  aria-label="过滤器底稿"
-                  value={s.base}
-                  onChange={(e) => change({ base: e.target.value })}
-                >
-                  <option value="">独立生成 · 其他物品全部显示</option>
-                  {missing && (
-                    <option value={s.base} disabled>
-                      原底稿已移走，请重选
-                    </option>
+      {showEditor ? (
+        draft ? (
+          <RuleEditor
+            key={draft.source.name}
+            draft={draft}
+            update={editor.update}
+            invalid={invalid}
+            names={names}
+            busy={!!busy}
+            marketCount={marketCount}
+            openMarket={() => {
+              setPanel('market');
+              resetList();
+            }}
+          />
+        ) : (
+          <div className="loot-empty" role="status">
+            {editor.error ||
+              (missing && folder ? (
+                '底稿已移走，请重新选择。'
+              ) : (
+                <>
+                  <LoaderCircle size={16} className="motion-safe:animate-spin" />
+                  {s.base ? '读取底稿规则…' : '准备独立规则…'}
+                  {!s.base && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => editor.update({ ...standalone(''), structural: true })}
+                    >
+                      从空白开始
+                    </Button>
                   )}
-                  {folder?.bases.map((name) => (
-                    <option key={name} value={name}>
-                      {name.slice(0, -7)}
-                    </option>
-                  ))}
-                </Select>
-                <small>
-                  已启用的通货优先使用这里的样式和音效，其余掉落沿用底稿。原文件保持不变。
-                </small>
-                <div className="loot-actions">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title={folder?.path}
-                    disabled={!!busy}
-                    onClick={() => void operate('open')}
-                  >
-                    <FolderOpen />
-                    打开目录
-                  </Button>
-                  {folder?.backup && (
+                </>
+              ))}
+            {editor.error && editor.hasDraft && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  editor.discard();
+                  reload((v) => v + 1);
+                }}
+              >
+                放弃旧编辑并重读
+              </Button>
+            )}
+          </div>
+        )
+      ) : (
+        <div className="loot-body">
+          <div className="loot-config">
+            {filter ? (
+              <>
+                <Styles s={s} change={change} />
+                <Card className="loot-card">
+                  <strong>套用行情分档</strong>
+                  <small>
+                    初次套用时，行情规则排在原底稿前。可调整顺序和样式，保存后在游戏中重载。
+                  </small>
+                  {marketCount > 0 && (
+                    <>
+                      <small className="loot-warning">
+                        重新套用会替换现有 {marketCount}{' '}
+                        条行情规则及其修改。排在行情前的自定义规则仍优先匹配。
+                      </small>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          !!busy || !draft || invalid >= 0 || draft.blocks.length === marketCount
+                        }
+                        onClick={() => applyMarket('')}
+                      >
+                        移除行情规则
+                      </Button>
+                    </>
+                  )}
+                  {invalid >= 0 && (
+                    <small className="loot-warning">请先修正第 {invalid + 1} 条规则。</small>
+                  )}
+                </Card>
+                <p>
+                  使用第三方过滤器时请关闭 WeGame
+                  助手的「物品掉落过滤」。数字价签需单独应用物价补丁。
+                </p>
+              </>
+            ) : (
+              <>
+                <Card className="loot-card">
+                  <div className="loot-bar">
+                    <strong>国服客户端</strong>
+                    <small className={scan?.warning ? 'loot-warning' : scan ? 'loot-ok' : ''}>
+                      {busy === 'scan'
+                        ? '正在检测…'
+                        : !scan
+                          ? '未连接'
+                          : scan.warning
+                            ? '需要还原'
+                            : scan.installed
+                              ? '已应用 ' + Object.keys(scan.applied ?? {}).length + ' 项'
+                              : '已识别'}
+                    </small>
+                  </div>
+                  <small className="loot-path" title={scan?.path}>
+                    {scan?.path || '选择含 PathOfExile_x64.exe 的 WeGame 游戏目录。'}
+                  </small>
+                  <div className="loot-actions">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!!busy}
+                      onClick={() => void operate('pick')}
+                    >
+                      <FolderOpen />
+                      选择目录
+                    </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={!!busy}
-                      onClick={() => void operate('restore')}
+                      onClick={() => void operate('scan')}
                     >
-                      <RotateCcw />
-                      还原上一版
+                      <RefreshCw />
+                      重新检测
                     </Button>
+                  </div>
+                  {scan?.installed && (
+                    <>
+                      {diff && (
+                        <div className="loot-diff">
+                          <div className="loot-bar">
+                            <strong>本次变更</strong>
+                            <Button
+                              variant={comparing ? 'secondary' : 'ghost'}
+                              size="sm"
+                              aria-pressed={comparing}
+                              disabled={!comparing && !diff.names.size}
+                              onClick={() => {
+                                resetList();
+                                setChangesOnly(!comparing);
+                              }}
+                            >
+                              {comparing ? '返回全部' : '查看变更'} <ChevronRight />
+                            </Button>
+                          </div>
+                          <div className="loot-bar">
+                            <span>新增 {diff.added}</span>
+                            <span>改价 {diff.changed}</span>
+                            <span className={diff.removed ? 'loot-warning' : ''}>
+                              移除 {diff.removed}
+                            </span>
+                          </div>
+                          {diff.removed > 0 && (
+                            <small>
+                              重新应用后，停用、低于门槛或缺少有效报价的物品会恢复原名。
+                            </small>
+                          )}
+                        </div>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!!busy}
+                        onClick={() => void operate('restore')}
+                      >
+                        <RotateCcw />
+                        还原物价补丁
+                      </Button>
+                    </>
                   )}
-                </div>
-              </Card>
-              <Styles s={s} change={change} />
-              <p>
-                关闭 WeGame 助手的「物品掉落过滤」，在游戏设置中选择 poe2Hub
-                并重载。普通过滤器控制样式，数字后缀需单独应用物价补丁。
-              </p>
-            </>
-          ) : (
-            <>
-              <Card className="loot-card">
-                <div className="loot-bar">
-                  <strong>国服客户端</strong>
-                  <small className={scan ? 'loot-ok' : ''}>
-                    {busy === 'scan'
-                      ? '正在检测…'
-                      : !scan
-                        ? '未连接'
-                        : scan.installed
-                          ? '已应用价签'
-                          : '已识别'}
-                  </small>
-                </div>
-                <small className="loot-path" title={scan?.path}>
-                  {scan?.path || '选择含 PathOfExile_x64.exe 的 WeGame 游戏目录。'}
-                </small>
-                <div className="loot-actions">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!!busy}
-                    onClick={() => void operate('pick')}
-                  >
-                    <FolderOpen />
-                    选择目录
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!!busy}
-                    onClick={() => void operate('scan')}
-                  >
-                    <RefreshCw />
-                    重新检测
-                  </Button>
-                </div>
-                {scan?.installed && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!!busy}
-                    onClick={() => void operate('restore')}
-                  >
-                    <RotateCcw />
-                    还原物价补丁
-                  </Button>
-                )}
-              </Card>
-              <Card className="loot-card">
-                <strong>价签显示</strong>
-                <SegmentedControl
-                  label="价签计价单位"
-                  options={units}
-                  value={s.unit}
-                  onValueChange={(unit) => change({ unit: unit as Unit })}
-                />
-                <small>
-                  自动模式下，达到 0.1 神圣石显示 d，其余显示 e。
-                  {rate ? '1d ≈ ' + rate + 'e。' : '汇率暂不可用，保留原始单位。'}
-                </small>
-                <label className="loot-bar">
-                  最低单价（e）
-                  <Input
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={s.min || ''}
-                    placeholder="不限"
-                    onChange={(e) => change({ min: Math.max(0, +e.target.value) })}
+                </Card>
+                <Card className="loot-card">
+                  <strong>价签显示</strong>
+                  <SegmentedControl
+                    label="价签计价单位"
+                    options={units}
+                    value={s.unit}
+                    onValueChange={(unit) => change({ unit: unit as Unit })}
                   />
-                </label>
-                <small>
-                  通货按国服买一价计算，跳过异常和超过 6
-                  小时的报价。装备可查市集或手填底价，所有同底材物品共用，不含词缀估值。
-                </small>
-              </Card>
-              <div className="loot-note">
-                <ShieldAlert size={16} />
-                <div>
-                  <strong>应用前请退出游戏和 WeGame</strong>
-                  <p>
-                    补丁会备份并替换游戏资源索引，可能导致游戏异常或账号处罚。游戏更新前请先还原。
-                  </p>
-                  <p>价签使用应用时的单价，行情刷新后需重新应用。请使用游戏的简体中文物品名。</p>
+                  <small>
+                    自动模式下，达到 0.1 神圣石显示 d，其余显示 e。
+                    {rate ? '1d ≈ ' + rate + 'e。' : '汇率暂不可用，保留原始单位。'}
+                  </small>
+                  <label className="loot-bar">
+                    最低单价（e）
+                    <Input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={s.min || ''}
+                      placeholder="不限"
+                      onChange={(e) => change({ min: Math.max(0, +e.target.value) })}
+                    />
+                  </label>
+                  <small>
+                    通货按国服买一价计算，跳过异常和超过 6
+                    小时的报价。装备可查市集或手填底价，所有同底材物品共用，不含词缀估值。
+                  </small>
+                </Card>
+                <div className="loot-note">
+                  <ShieldAlert size={16} />
+                  <div>
+                    <strong>应用前请退出游戏和 WeGame</strong>
+                    <p>
+                      补丁会备份并替换游戏资源索引，可能导致游戏异常或账号处罚。游戏更新前请先还原。
+                    </p>
+                    <p>价签使用应用时的单价，行情刷新后需重新应用。请使用游戏的简体中文物品名。</p>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="loot-work">
-          <div className="loot-preview" aria-label="掉落预览">
-            <small>{filter ? '样式预览' : '价签预览'}</small>
-            {preview.map((i) => {
-              const style = filter ? s.styles[i.tier] : null;
-              return (
-                <span
-                  key={i.en}
-                  style={style ? { color: style.color, fontSize: style.size * 0.48 } : undefined}
+              </>
+            )}
+          </div>
+          <div className="loot-work">
+            <div className="loot-preview" aria-label="掉落预览">
+              <small>{filter ? '样式预览' : '价签预览'}</small>
+              {preview.map((i) => {
+                const style = filter ? s.styles[i.tier] : null;
+                return (
+                  <span
+                    key={i.en}
+                    style={style ? { color: style.color, fontSize: style.size * 0.48 } : undefined}
+                  >
+                    {i.cn}
+                    {!style && <b>({i.price})</b>}
+                  </span>
+                );
+              })}
+              {!preview.length && (
+                <small>
+                  {gearView
+                    ? '填写底价后预览名称'
+                    : loading
+                      ? '正在读取国服报价…'
+                      : '没有可展示的价签'}
+                </small>
+              )}
+            </div>
+            <div className="loot-search">
+              <label>
+                <Search size={14} />
+                <Input
+                  aria-label="查找物品"
+                  placeholder="搜索中文或英文名"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+              {!comparing && (
+                <Select
+                  aria-label="物品类别"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setActiveOnly(false);
+                    setQuery('');
+                  }}
                 >
-                  {i.cn}
-                  {!style && <b>({i.price})</b>}
-                </span>
-              );
-            })}
-            {!preview.length && (
-              <small>
-                {gearView
-                  ? '填写底价后预览名称'
-                  : loading
-                    ? '正在读取国服报价…'
-                    : '没有可展示的价签'}
-              </small>
-            )}
+                  <option value="">全部行情</option>
+                  {!filter && (
+                    <option value="gear" disabled={!scan}>
+                      装备底价
+                    </option>
+                  )}
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {comparing ? (
+                <Button size="sm" variant="secondary" onClick={resetList}>
+                  仅变更 <span aria-hidden>×</span>
+                </Button>
+              ) : (
+                !filter && (
+                  <Button
+                    size="sm"
+                    variant={gearView ? 'secondary' : 'ghost'}
+                    aria-pressed={gearView}
+                    disabled={!scan}
+                    onClick={() => {
+                      setCategory(gearView ? '' : 'gear');
+                      setActiveOnly(false);
+                      setQuery('');
+                    }}
+                  >
+                    {gearView ? '返回行情' : '装备底价'}
+                  </Button>
+                )
+              )}
+              <small>{list.length} 项</small>
+              <label>
+                只看启用
+                <Switch checked={activeOnly} onCheckedChange={setActiveOnly} />
+              </label>
+            </div>
+            <Listing
+              key={[mode, query, category, activeOnly, comparing].join('|')}
+              list={list}
+              filter={filter}
+              s={s}
+              change={change}
+              loading={loading}
+              applied={applied}
+            />
+            <footer>
+              poecurrency.top · OCR 买一价仅供参考，每 {minutes}{' '}
+              分钟刷新。搜索与分类仅影响列表，套用时包含全部启用项。
+            </footer>
           </div>
-          <div className="loot-search">
-            <label>
-              <Search size={14} />
-              <Input
-                aria-label="查找物品"
-                placeholder="搜索中文或英文名"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            {!filter && (
-              <Select
-                aria-label="物品类别"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setActiveOnly(false);
-                  setQuery('');
-                }}
-              >
-                <option value="">全部行情</option>
-                <option value="gear" disabled={!scan}>
-                  装备底价
-                </option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {!filter && (
-              <Button
-                size="sm"
-                variant={gearView ? 'secondary' : 'ghost'}
-                aria-pressed={gearView}
-                disabled={!scan}
-                onClick={() => {
-                  setCategory(gearView ? '' : 'gear');
-                  setActiveOnly(false);
-                  setQuery('');
-                }}
-              >
-                {gearView ? '返回行情' : '装备底价'}
-              </Button>
-            )}
-            <small>{list.length} 项</small>
-            <label>
-              只看启用
-              <Switch checked={activeOnly} onCheckedChange={setActiveOnly} />
-            </label>
-          </div>
-          <Listing
-            key={[mode, query, category, activeOnly].join('|')}
-            list={list}
-            filter={filter}
-            s={s}
-            change={change}
-            loading={loading}
-          />
-          <footer>
-            poecurrency.top · OCR 买一价仅供参考，每 {minutes}{' '}
-            分钟刷新。搜索与分类仅影响列表，生成时包含全部启用项。
-          </footer>
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { time, HOUR, type Product } from '../currency/data';
 import {
   buildEntries,
+  compareLabels,
   core,
   defaults,
   labelPlan,
@@ -10,7 +11,7 @@ import {
   type Scan,
   validTiers,
 } from './model';
-import { baseOffers } from './offers';
+import { baseOffers, offerSummary } from './offers';
 
 const timestamp = '2026-12-21 12:00:00';
 const now = time(timestamp);
@@ -49,6 +50,31 @@ const scan: Scan = {
   ],
 };
 describe('国服价签', () => {
+  it('安装记录与本次计划按物品名对照，停用、过期和接口漏报均提示移除', () => {
+    const applied = { Ruby: '0.8d', [ann.engname]: '0.7d', [chaos.engname]: '25e' };
+    const client = { ...scan, installed: true, applied };
+    const { quotes, gear } = buildEntries(
+      [ann],
+      client,
+      { ...defaults, gear: { Ruby: '0.8d' } },
+      now,
+    );
+    expect(quotes.find((i) => i.en === chaos.engname)?.reason).toBe('本次无报价');
+    const pending = compareLabels(applied, labelPlan([...quotes, ...gear]));
+    expect(pending).toMatchObject({ added: 0, changed: 1, removed: 1 });
+    expect(pending.names).toEqual(new Set([ann.engname, chaos.engname]));
+    const excluded = buildEntries(
+      [ann, { ...chaos, error: true }],
+      client,
+      { ...defaults, excluded: [ann.engname] },
+      now,
+    );
+    expect(compareLabels(applied, labelPlan([...excluded.gear, ...excluded.quotes])).removed).toBe(
+      3,
+    );
+    expect(compareLabels({}, labelPlan([...gear, ...quotes])).added).toBe(2);
+    expect(compareLabels({ Ruby: '0.8d' }, labelPlan(gear)).names.size).toBe(0);
+  });
   it('使用真实买一汇率，按门槛切换单位，可指定单一单位', () => {
     const items = [d, ann, chaos, e];
     const labels = (unit: 'auto' | 'd' | 'e') =>
@@ -103,6 +129,22 @@ describe('国服价签', () => {
 });
 
 describe('掉落过滤', () => {
+  it('全部分类默认启用，核对中英文名称且不会隐藏非基础通货', () => {
+    const rune = { ...quote('Iron Rune', '铁符文', 0.1), category: '符文' };
+    const s = { ...defaults, hide: true };
+    const local = {
+      ...scan,
+      items: [...scan.items, { en: rune.engname, cn: rune.item_name, gear: false }],
+    };
+    const { quotes } = buildEntries([chaos, rune], local, s, now, true);
+    expect(rulePlan(quotes, defaults)).toHaveLength(2);
+    expect(rulePlan(quotes, s)).toMatchObject([
+      { en: chaos.engname },
+      { en: rune.engname, hide: false },
+    ]);
+    expect(rulePlan(buildEntries([rune], undefined, s, now, true).quotes, s)).toEqual([]);
+    expect(rulePlan(buildEntries([rune], scan, s, now, true).quotes, s)).toEqual([]);
+  });
   it('按 e 分档，独立设置开关和门槛，异常行情跳过，保护贵重通货', () => {
     const s = {
       ...defaults,
@@ -171,4 +213,31 @@ it('底价查价只列同底材未腐化白装，去重并分币种取样', () =
     { count: 3, low: '0.5d', high: '1d', sample: '0.8d' },
     { count: 1, low: '5e', high: '5e', sample: '5e' },
   ]);
+});
+
+it('市集能识别带标记的物品名和官方货币名称，空结果给出具体原因', () => {
+  const catalog = {
+    leagues: [],
+    filters: [],
+    items: [],
+    stats: [],
+    static: [
+      {
+        entries: [
+          { id: 'local-d', text: '神圣石' },
+          { id: 'chaos', text: '混沌石' },
+        ],
+      },
+    ],
+  };
+  const row = {
+    id: '1',
+    item: { baseType: '[Breach Ring|裂隙戒指]', frameType: 0 },
+    price: { currency: 'local-d', amount: 0.8 },
+  };
+  const show = (rows: (typeof row)[]) => offerSummary(rows, '裂隙戒指', catalog);
+  expect(show([row]).grouped[0].sample).toBe('0.8d');
+  expect(show([]).message).toContain('挂单已失效');
+  expect(show([{ ...row, item: { ...row.item, frameType: 2 } }]).message).toContain('不符合');
+  expect(show([{ ...row, price: { currency: 'chaos', amount: 80 } }]).message).toContain('混沌石');
 });

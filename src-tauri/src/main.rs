@@ -228,6 +228,8 @@ fn main() {
             currency::price_alert,
             loot::loot_prices,
             loot::loot_filter,
+            loot::loot_filter_source,
+            loot::loot_filter_preview,
             pob::pob_action,
             save_pob_xml
         ])

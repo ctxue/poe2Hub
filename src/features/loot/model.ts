@@ -1,8 +1,15 @@
 import { HOUR, time, convert, type Product } from '../currency/data';
 
 export type Base = { en: string; cn: string; gear: boolean };
-export type Scan = { path: string; revision: string; installed: boolean; items: Base[] };
-export type Directory = { path: string; bases: string[]; installed: boolean; backup: boolean };
+export type Scan = {
+  path: string;
+  revision: string;
+  installed: boolean;
+  applied?: Record<string, string> | null;
+  warning?: string | null;
+  items: Base[];
+};
+export type Directory = { path: string; bases: string[]; backups: string[] };
 export type Unit = 'auto' | 'd' | 'e';
 export const beams = {
   None: '关闭',
@@ -31,6 +38,7 @@ export type Settings = {
   base: string;
   excluded: string[];
   filterExcluded: string[];
+  outputNames?: Record<string, string>;
   gear: Record<string, string>;
 };
 export const tierNames = ['珍稀', '高价值', '常用', '低价值'];
@@ -79,6 +87,10 @@ export function readSettings(): Settings {
       s.excluded.every((n) => typeof n === 'string') &&
       Array.isArray(s.filterExcluded) &&
       s.filterExcluded.every((n) => typeof n === 'string') &&
+      (s.outputNames === undefined ||
+        (s.outputNames &&
+          typeof s.outputNames === 'object' &&
+          Object.values(s.outputNames).every((n) => typeof n === 'string'))) &&
       s.gear &&
       Object.values(s.gear).every((p) => manualPrice(p) === p) &&
       s.styles.length === 4 &&
@@ -259,6 +271,24 @@ export function buildEntries(
           hide: false,
         };
       }) ?? [];
+  // If the remote catalog lost an entry, a full rewrite will remove its old
+  // tag as well. Keep the item visible in the diff even on a new season.
+  if (!filter && scan?.applied) {
+    for (const [en] of Object.entries(scan.applied)) {
+      if (counts.has(en) || !names.has(en)) continue;
+      quotes.push({
+        en,
+        cn: names.get(en)!,
+        category: '未返回行情',
+        price: '',
+        ex: null,
+        reason: '本次无报价',
+        tier: -1,
+        enabled: false,
+        hide: false,
+      });
+    }
+  }
   return { quotes, gear, rate };
 }
 
@@ -267,10 +297,26 @@ export function labelPlan(entries: Entry[]) {
     .filter((i) => i.enabled && !i.reason && i.price)
     .map(({ en, cn, price }) => ({ en, cn, price }));
 }
+
+export function compareLabels(
+  applied: Record<string, string>,
+  labels: ReturnType<typeof labelPlan>,
+) {
+  const next = new Map(labels.map((i) => [i.en, i.price]));
+  const removed = Object.keys(applied).filter((en) => !next.has(en));
+  const changed = labels.filter((i) => Object.hasOwn(applied, i.en) && applied[i.en] !== i.price);
+  const added = labels.filter((i) => !Object.hasOwn(applied, i.en));
+  return {
+    added: added.length,
+    changed: changed.length,
+    removed: removed.length,
+    names: new Set([...removed, ...changed.map((i) => i.en), ...added.map((i) => i.en)]),
+  };
+}
 export function rulePlan(quotes: Entry[], s: Settings) {
   if (!validTiers(s.tiers)) return [];
   return quotes
-    .filter((i) => i.category === core && !i.reason && i.enabled && i.tier >= 0)
+    .filter((i) => !i.reason && i.enabled && i.tier >= 0)
     .map((i) => {
       const style = s.styles[i.tier];
       const color = [1, 3, 5].map((offset) => parseInt(style.color.slice(offset, offset + 2), 16));
