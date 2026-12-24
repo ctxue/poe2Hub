@@ -387,6 +387,12 @@ export function createRates(game: Game, options?: MarketOptions) {
   };
 }
 const stores = { poe1: createRates('poe1'), poe2: createRates('poe2') };
+// A hotkey lookup can share the current in-memory snapshot without starting a refresh timer.
+export function currentQuotes() {
+  const view = stores.poe2.get();
+  return view.data && Date.now() - view.data.updated < view.minutes * 60000
+    ? view.data.items : undefined;
+}
 export function useRates(game: Game, options?: MarketOptions) {
   const store = useMemo(() => options ? createRates(game, options) : stores[game], [game, options]);
   const view = useSyncExternalStore(store.subscribe, store.get);

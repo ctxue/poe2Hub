@@ -1,3 +1,4 @@
+import { EngineSettings } from './EngineSettings';
 import { Check, Layers2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group';
@@ -45,6 +46,7 @@ export function Settings({ appearance, onAppearanceChange }: {
           </ToggleGroup>
         </CardContent>
       </Card>
+      <EngineSettings />
     </section>
   );
 }

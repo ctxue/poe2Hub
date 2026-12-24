@@ -13,12 +13,14 @@ tauri-build = { version = "2.5.6", features = [] }
 [dependencies]
 anyhow = "1"
 oozextract = "0.5.8"
+ring = "0.17"
+semver = "1"
 sha2 = "0.11"
 tempfile = "3"
 tauri = { version = "2.13.0", features = ["unstable", "tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 url = "2"
 regex = "1"
 percent-encoding = "2"
@@ -29,7 +31,15 @@ tauri-plugin-opener = "2"
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.8"
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_DataExchange",
+    "Win32_System_Memory", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winrt = { package = "windows", version = "0.62.2", features = [
+    "Globalization", "Graphics_Imaging", "Media_Ocr", "Security_Cryptography",
+    "Storage_Streams", "Win32_System_WinRT",
+] }
 
 [profile.dev.package.oozextract]
 opt-level = 3

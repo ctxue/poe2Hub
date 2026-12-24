@@ -60,12 +60,12 @@ const Spark = memo(function Spark({ row }: { row: Row }) {
     </svg>
   );
 });
-const Graph = memo(function Graph({
+export const Graph = memo(function Graph({
   selected,
   days,
   unit,
 }: {
-  selected: Row[];
+  selected: Pick<Row, 'trend' | 'item_name'>[];
   days: number;
   unit: string;
 }) {

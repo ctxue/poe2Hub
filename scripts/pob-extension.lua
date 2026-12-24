@@ -57,7 +57,9 @@ M.poehub_import_character = function(p)
     -- WeGame omits a tree version. Keep historical allocations on the matching
     -- installed tree instead of interpreting removed IDs as unrelated 1.0 nodes.
     local version, best, scores = latestTreeVersion, -1, {}
-    for _, candidate in ipairs({ latestTreeVersion, "0_5" }) do
+    for n = #treeVersionList, 1, -1 do
+        local candidate = treeVersionList[n]
+        if best == #(character.passives.hashes or {}) then break end
         if treeVersions[candidate] then
             local tree, matched = main:LoadTree(candidate), 0
             for _, id in ipairs(character.passives.hashes or {}) do
@@ -116,6 +118,24 @@ M.poehub_import_character = function(p)
         if group == mainGroup then build.mainSocketGroup = i end
         if group == calcsGroup then build.calcsTab.input.skill_number = i end
     end
+    -- WeGame shares groups, but omits the main group and its active sub-skill.
+    local bestGroup, bestActive, bestDps = build.mainSocketGroup, nil, 0
+    for i, group in ipairs(groups) do
+        if group.enabled ~= false and group.slotEnabled ~= false then
+            local previous = group.mainActiveSkill or 1
+            for _, skill in ipairs(groupSkills(group)) do
+                calcsSelection.setMainSocketGroup(i)
+                calcsSelection.setMainActiveSkill(group, skill.index)
+                refresh()
+                local output = build.calcsTab.mainOutput
+                local dps = output and tonumber(output.CombinedDPS) or 0
+                if dps > bestDps then bestGroup, bestActive, bestDps = i, skill.index, dps end
+            end
+            calcsSelection.setMainActiveSkill(group, previous)
+        end
+    end
+    calcsSelection.setMainSocketGroup(bestGroup)
+    if bestActive then calcsSelection.setMainActiveSkill(groups[bestGroup], bestActive) end
     refresh()
     local result = M.get_build()
     result.sourceTreeMatches = scores
@@ -256,6 +276,23 @@ end
 M.poehub_trade_item = function(p)
     ensureBuild()
     if (type(p.item) ~= "table" and type(p.text) ~= "string") or not build.itemsTab.slots[p.slot] then error("无效装备或部位", 0) end
+    local function bestSlot(candidate)
+        local chosen, score
+        for _, info in ipairs(M.list_slots().slots) do
+            if info.shown and not info.inactive and build.itemsTab:IsItemValidForSlot(candidate, info.slot) then
+                local rank = (info.slot == p.slot and 20 or 0) + (info.itemId == 0 and 10 or 0)
+                if not score or rank > score then chosen, score = info.slot, rank end
+            end
+        end
+        if not chosen then error("此物品没有可用的装备位；珠宝需要先分配对应插槽", 0) end
+        return chosen
+    end
+    -- The raw text importer validates its target before it creates an item.
+    if p.autoSlot and not p.item then
+        local parsed = new("Item"):Item(p.text)
+        if not parsed.base then error("PoB 未识别此底材，请检查物品文本", 0) end
+        p.slot = bestSlot(parsed)
+    end
     local saved, title = build:SaveDB("trade-preview"), build.buildName
     local before = M.get_stats().stats
     local held = build.itemsTab.items[build.itemsTab.slots[p.slot].selItemId]
@@ -289,17 +326,10 @@ M.poehub_trade_item = function(p)
         else M.equip_item_raw({ text = p.text, slot = p.slot }) end
         local candidate = build.itemsTab.items[build.itemsTab.slots[p.slot].selItemId]
         if not candidate or not candidate.base or (input and candidate.uniqueID ~= input.id) then error("PoB 暂未识别此装备底材，无法提供可靠试算；原构筑未改变", 0) end
-        if p.autoSlot then
+        if p.autoSlot and input then
             -- The importer's temporary slot is restored before native slot matching.
             build.itemsTab.slots[p.slot]:SetSelItemId(held and held.id or 0)
-            local chosen, score
-            for _, info in ipairs(M.list_slots().slots) do
-                if info.shown and not info.inactive and build.itemsTab:IsItemValidForSlot(candidate, info.slot) then
-                    local rank = (info.slot == p.slot and 20 or 0) + (info.itemId == 0 and 10 or 0)
-                    if not score or rank > score then chosen, score = info.slot, rank end
-                end
-            end
-            if not chosen then error("此物品没有可用的装备位；珠宝需要先分配对应插槽", 0) end
+            local chosen = bestSlot(candidate)
             p.slot = chosen
             held = build.itemsTab.items[build.itemsTab.slots[chosen].selItemId]
             replaces = held and held.name or null
@@ -350,16 +380,26 @@ end
 -- Called only on the isolated calculation worker; never changes the live selection.
 M.poehub_skill_dps = function()
     ensureBuild()
-    local selected, rows = build.mainSocketGroup, array({})
+    local selected, selectedInput = build.mainSocketGroup, build.calcsTab.input.skill_number
+    local rows = array({})
     for index, group in ipairs(build.skillsTab.socketGroupList) do
         local ok, output = pcall(function()
-            M.set_main_skill({ index = index })
+            -- Both fields must move: the calcs tab follows mainSocketGroup only
+            -- while its own selection still points at it.
+            build.mainSocketGroup = index
+            build.calcsTab.input.skill_number = index
+            refresh()
             return M.get_stats().stats
         end)
-        rows[#rows + 1] = { index = index, dps = ok and tonumber(output.CombinedDPS) or null,
+        local hitOnly = ok and output.TriggerRateUnavailable == true
+        rows[#rows + 1] = { index = index,
+            dps = ok and not hitOnly and tonumber(output.CombinedDPS) or null,
+            averageHit = hitOnly and tonumber(output.AverageHit) or null,
             error = not ok and tostring(output) or nil }
     end
-    if selected and selected > 0 then M.set_main_skill({ index = selected }) end
+    if selected then build.mainSocketGroup = selected end
+    build.calcsTab.input.skill_number = selectedInput or selected or 1
+    pcall(refresh)
     return { groups = rows }
 end
 
@@ -512,4 +552,90 @@ M.poehub_validate_skill_add = function(p)
         if not fits then error("此辅助不适用于当前技能，或当前等级不满足要求", 0) end
     end
     return { support = support }
+end
+
+M.poehub_remove_gem = function(p)
+    ensureBuild()
+    local groupIndex, gemIndex = tonumber(p and p.groupIndex), tonumber(p and p.gemIndex)
+    local group = requireGroup(groupIndex)
+    if group.source or group.sourceItem or group.sourceNode then
+        error("此技能组合由装备或天赋提供，不能在这里移除技能", 0)
+    end
+    local gem = group.gemList[gemIndex or -1]
+    if not gem then error("unknown gem index", 0) end
+    if gem.fromItem or gem.fromTree or gemUtil.isGenerated(group, gemIndex) then
+        error("这个技能来自装备或天赋，请更换对应装备或取消天赋", 0)
+    end
+    if #group.gemList <= 1 then
+        M.remove_socket_group({ index = groupIndex })
+        return { removedGroup = true }
+    end
+    M.remove_gem({ groupIndex = groupIndex, gemIndex = gemIndex })
+    return { removedGroup = false }
+end
+
+M.poehub_replace_gem = function(p)
+    ensureBuild()
+    local groupIndex, gemIndex = tonumber(p and p.groupIndex), tonumber(p and p.gemIndex)
+    local group = requireGroup(groupIndex)
+    if group.source or group.sourceItem or group.sourceNode then
+        error("此技能组合由装备或天赋提供，不能在这里替换技能", 0)
+    end
+    local gem = group.gemList[gemIndex or -1]
+    if not gem then error("unknown gem index", 0) end
+    if gem.fromItem or gem.fromTree or gemUtil.isGenerated(group, gemIndex) then
+        error("这个技能来自装备或天赋，请更换对应装备或取消天赋", 0)
+    end
+    local found, foundId
+    if p.gemId ~= nil and p.gemId ~= null and p.gemId ~= "" then
+        foundId = tostring(p.gemId)
+        found = data.gems[foundId]
+    elseif p.name ~= nil and p.name ~= null and p.name ~= "" then
+        for id, gemData in pairs(data.gems) do
+            if gemData.name == p.name then found, foundId = gemData, id; break end
+        end
+    end
+    if not found or not found.grantedEffect then error("请选择有效的技能宝石", 0) end
+    local oldGe = gem.gemData and gem.gemData.grantedEffect
+    local oldSupport = oldGe and oldGe.support == true
+    local newSupport = found.grantedEffect.support == true
+    local oldId = gem.gemData and gem.gemData.id
+    if oldId == foundId or (not oldId and gem.nameSpec == (found.name or "")) then
+        return { groupIndex = groupIndex, gemIndex = gemIndex }
+    end
+    if oldSupport ~= newSupport then
+        error(oldSupport and "这里只能替换为另一个辅助宝石" or "这里只能替换为另一个主动技能宝石", 0)
+    end
+    if newSupport then
+        for i, other in ipairs(group.gemList) do
+            if i ~= gemIndex and other.gemData and other.gemData.id == foundId then
+                error("同一组合不能重复添加相同宝石", 0)
+            end
+        end
+        local valid = M.list_valid_supports({ groupIndex = groupIndex, limit = 0 })
+        local fits = false
+        for _, row in ipairs(valid.supports) do if row.gemId == foundId then fits = true; break end end
+        if not fits then error("此辅助不适用于当前技能，或当前等级不满足要求", 0) end
+    end
+    local usable = gemUtil.usableGemLevel(found, build.characterLevel or 1)
+    local level = math.max(1, math.min(tonumber(gem.level) or usable, usable))
+    local quality = math.min(math.max(tonumber(gem.quality) or 0, 0), 20)
+    -- Use the bridge's native gem edit, validation and rollback path.
+    M.set_gem({ groupIndex = groupIndex, gemIndex = gemIndex, gemId = foundId,
+        nameSpec = found.name, level = level, quality = quality, enabled = true, strict = true })
+    if not newSupport then
+        local selected = 1
+        for index, active in ipairs(group.displaySkillList or {}) do
+            if active.activeEffect and active.activeEffect.srcInstance == gem then
+                selected = index
+                break
+            end
+        end
+        group.mainActiveSkill = selected
+        group.mainActiveSkillCalcs = selected
+    end
+    build.mainSocketGroup = groupIndex
+    build.calcsTab.input.skill_number = groupIndex
+    refresh()
+    return { groupIndex = groupIndex, gemIndex = gemIndex }
 end

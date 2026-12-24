@@ -5,7 +5,8 @@ import { decodePobCode, parsePobXml, importKind, MAX_POB_INPUT, type PobBuild } 
 import { Plans } from './Plans';
 import { PobViewer } from './PobViewer';
 import { pobAction } from './pobEngine';
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { PricePreview } from '../price/preview';
 import { FlaskConical, ArrowLeft, UserRound } from 'lucide-react';
 import { Button, Input } from '../../components/ui';
 import { command } from '../../lib/desktop';
@@ -45,6 +46,7 @@ export function Characters({
     if (!build.simulation) setLinks((prev) => ({ ...prev, [game]: '' }));
   }
   const pob = simulating ? simulations[game] : builds[game];
+  const check = useContext(PricePreview);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState({ poe1: '', poe2: '' });
   const error = errors[game];
@@ -59,8 +61,11 @@ export function Characters({
     setError('');
     const destination = game;
     try {
-      if (importKind(link) === 'pob') {
-        const build = parsePobXml(await decodePobCode(link));
+      const source = /^https:\/\/pobb\.in\//i.test(link.trim())
+        ? await command<string>('engine_update', { action: 'share', url: link.trim() })
+        : link;
+      if (source !== link || importKind(source) === 'pob') {
+        const build = parsePobXml(await decodePobCode(source));
         const expected = destination === 'poe1' ? 'PoE1' : 'PoE2';
         if (build.game !== expected)
           throw new Error(`此码属于 ${build.game}，请在系统菜单切换至对应游戏后导入`);
@@ -159,7 +164,7 @@ export function Characters({
             }}
           >
             <div className="input-row">
-              <label htmlFor="role-share">POB链接</label>
+              <label htmlFor="role-share">链接 / PoB 码</label>
               <Input
                 id="role-share"
                 value={link}
@@ -168,7 +173,7 @@ export function Characters({
                 }
                 disabled={pending}
                 placeholder={
-                  game === 'poe1' ? '粘贴 PoE1 PoB 导入码' : '粘贴 WeGame 分享链接或 PoE2 PoB 码'
+                  game === 'poe1' ? '粘贴 PoE1 PoB 导入码' : '粘贴 WeGame、pobb.in 链接或 PoE2 构筑码'
                 }
                 maxLength={MAX_POB_INPUT}
                 required
@@ -216,6 +221,9 @@ export function Characters({
       {!simulating && !pending && !pob && (
         <div className="character-empty">
           <UserRound size={32} />
+          {check && <div role="status">导入构筑或新建模拟后，将自动预览刚才的物品。
+            <Button variant="ghost" size="sm" onClick={check.consume}>取消试穿</Button>
+          </div>}
           <h2>{game === 'poe1' ? '导入 PoE1 构筑' : '导入角色或构筑'}</h2>
           <p>粘贴{game === 'poe2' ? '分享链接或 ' : ''}PoB 码，查看全部导入数据。</p>
           <Plans game={game} active={active} restore={restore} />

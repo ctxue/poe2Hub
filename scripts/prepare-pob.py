@@ -9,11 +9,12 @@ import zipfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+SEASON = json.loads((ROOT / 'scripts/season.json').read_text(encoding='utf-8'))
 CACHE = ROOT / '.pob-downloads'
 PINS = {
-    'bridge': ('pobredux/pob-redux', 'cefa9992b1882f0a9884e22fc2b1f26606ba39d3'),
+    'bridge': ('pobredux/pob-redux', SEASON['bridge']),
     'poe1': ('PathOfBuildingCommunity/PathOfBuilding', '55021d35f0c4c60a34a5abc3408966fe219a4174'),
-    'poe2': ('PathOfBuildingCommunity/PathOfBuilding-PoE2', '3d6df1a6600976d50131baa5698e606f31e51db5'),
+    'poe2': ('PathOfBuildingCommunity/PathOfBuilding-PoE2', SEASON['engine']),
 }
 
 def archive(entry):

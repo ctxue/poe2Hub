@@ -1,5 +1,8 @@
+import { initEngine } from './features/settings/EngineSettings';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Filter, Minus, Square, Copy, X, RefreshCw } from 'lucide-react';
+import { Filter, Minus, Square, Copy, X, RefreshCw, ScanSearch } from 'lucide-react';
+import { PricePreview, type TryOn } from './features/price/preview';
+import { shortcutsEnabled } from './features/price/usePriceCheck';
 import { useMessage } from './lib/useMessage';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
@@ -18,6 +21,7 @@ import { Settings } from './features/settings/Settings';
 import { applyAppearance, readAppearance } from './lib/appearance';
 const Currency = lazy(() => import('./features/currency/Currency'));
 const Loot = lazy(() => import('./features/loot/Loot'));
+const PriceCheck = lazy(() => import('./features/price/PriceCheck'));
 const Characters = lazy(() => import('./features/characters/Characters').then(({ Characters }) => ({ default: Characters })));
 const Tools = lazy(() => import('./features/tools/Tools').then(({ Tools }) => ({ default: Tools })));
 let sessionRequest: Promise<SessionStatus> | undefined;
@@ -29,6 +33,7 @@ const pages = [
   { id: 'currency', title: '通货', icon: ChartNoAxesCombined },
   { id: 'characters', title: '角色', icon: UserRound },
   { id: 'market', title: '市集', icon: ShoppingBag },
+  { id: 'price', title: '查价', icon: ScanSearch },
   { id: 'loot', title: '过滤', icon: Filter },
   { id: 'tools', title: '工具', icon: Wrench },
 ] as const;
@@ -68,6 +73,7 @@ function WindowControls() {
 }
 
 export function App() {
+  useEffect(() => { void initEngine(); }, []);
   const [appearance, setAppearance] = useState(readAppearance);
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [modeToolbar, setModeToolbar] = useState<HTMLDivElement | null>(null);
@@ -78,8 +84,12 @@ export function App() {
   const game = 'poe2';
   const [page, setCurrentPage] = useState<(typeof pages)[number]['id'] | 'settings'>(pages[0].id);
   const [charactersVisited, setCharactersVisited] = useState(false);
+  const [priceVisited, setPriceVisited] = useState(shortcutsEnabled);
+  const [tryOn, setTryOn] = useState<TryOn>();
   function setPage(next: typeof page) {
     if (next === 'characters') setCharactersVisited(true);
+    else setTryOn(undefined);
+    if (next === 'price') setPriceVisited(true);
     setCurrentPage(next);
   }
   const [account, setAccount] = useState<string | null>(null);
@@ -321,6 +331,7 @@ export function App() {
               }}
             >
               {charactersVisited && <Suspense fallback={page === 'characters' ? <p role="status">正在加载角色工作区…</p> : null}>
+              <PricePreview.Provider value={tryOn ? { pending: tryOn, consume: () => setTryOn(undefined) } : null}>
               <Characters
                 toolbar={toolbar}
                 modeToolbar={modeToolbar}
@@ -335,7 +346,24 @@ export function App() {
                   setPage('market');
                 }}
               />
+              </PricePreview.Provider>
               </Suspense>}
+              {!restoring && !needsLogin && priceVisited && (
+                <Suspense fallback={page === 'price' ? <p role="status">正在加载查价…</p> : null}>
+                  <PriceCheck
+                    active={page === 'price'}
+                    market={(url) => {
+                      if (!account) { startLogin('market'); return; }
+                      setMarketDestination(url);
+                      setPage('market');
+                    }}
+                    preview={(item) => {
+                      setTryOn(item);
+                      setPage('characters');
+                    }}
+                  />
+                </Suspense>
+              )}
             </MarketLogin.Provider>
             {!restoring && !needsLogin && page === 'currency' && (
               <Suspense fallback={<p>正在加载图表…</p>}>

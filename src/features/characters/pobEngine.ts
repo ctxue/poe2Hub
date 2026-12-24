@@ -37,9 +37,15 @@ export interface EngineGroup {
   label?: string;
   slot?: string;
   isMainSkill: boolean;
+  /** Set when an item, passive node or mechanic grants this group instead of socketed gems. */
+  source?: string | null;
+  grantedBy?: unknown;
+  grantedCopy?: number | null;
+  duplicateOf?: number | null;
   gems: EngineGem[];
 }
 export interface EngineSnapshot {
+  engineVersion?: string;
   configVisibility?: Record<string,boolean>;
   simulation?: boolean;
   pointBudget: [number, number, number];

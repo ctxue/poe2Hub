@@ -6,6 +6,7 @@ use tauri::Manager;
 #[derive(Default)]
 pub struct PobState(Mutex<HashMap<String, Session>>);
 struct Session {
+    root: PathBuf,
     engine: EngineHandle,
     preview_engine: Option<EngineHandle>,
     original: String,
@@ -26,13 +27,13 @@ fn call(engine: &EngineHandle, method: &str, params: Value) -> Result<Value, Str
 }
 fn calculation_worker(
     session: &mut Session,
-    resources: &std::path::Path,
+    _resources: &std::path::Path,
     user: &std::path::Path,
-    game: &str,
+    _game: &str,
 ) -> Result<EngineHandle, String> {
     if session.preview_engine.is_none() {
         let worker = EngineHandle::spawn(EngineConfig {
-            pob_root: resources.join(game),
+            pob_root: session.root.clone(),
             user_dir: user.join("preview"),
             cache_dir: None,
             data_dir: None,
@@ -108,6 +109,7 @@ fn snapshot(session: &Session) -> Result<Value, String> {
     let e = &session.engine;
     Ok(json!({
         "revision": session.revision,
+        "engineVersion":super::engine_update::version(&session.root),
         "pointBudget":session.budget,
         "simulation":session.simulation,
         "build": call(e,"get_build",json!({}))?,
@@ -254,10 +256,13 @@ fn execute(
         }
         if !sessions.contains_key(key) {
             pob_engine::install_tls_provider();
+            let root = if game == "poe2" {
+                super::engine_update::active(resources, user)
+            } else { resources.join(game) };
             let engine = EngineHandle::spawn(EngineConfig {
-                pob_root: resources.join(&game),
+                pob_root: root.clone(),
                 user_dir: user.join("profile"),
-                cache_dir: Some(user.join("cache")),
+                cache_dir: Some(user.join("cache").join(super::engine_update::version(&root))),
                 data_dir: None,
             });
             engine
@@ -266,6 +271,7 @@ fn execute(
             sessions.insert(
                 key.to_owned(),
                 Session {
+                    root,
                     engine,
                     preview_engine: None,
                     original: String::new(),
@@ -302,8 +308,9 @@ fn execute(
                 "poehub_import_character",
                 json!({"data":character.to_string()}),
             )?;
-            if imported["treeVersion"] != "1_0" {
-                warnings.push(format!("分享数据匹配旧版天赋树 {}，已保留对应节点；数值使用当前 PoB 1.0 规则，请核对旧装备与未识别词缀。", imported["treeVersion"].as_str().unwrap_or("未知")));
+            let current = super::engine_update::tree(&s.root);
+            if imported["treeVersion"] != current {
+                warnings.push(format!("分享数据匹配旧版天赋树 {}，已保留对应节点；数值使用当前 PoB {current} 规则，请核对旧装备与未识别词缀。", imported["treeVersion"].as_str().unwrap_or("未知")));
             }
             warnings.push("WeGame 未提供天赋版本号，已按节点匹配选择版本，请核对天赋树。".into());
             let saved = call(&s.engine, "save_build_xml", json!({}))?;
@@ -342,6 +349,27 @@ fn execute(
         return Err("构筑已变化，请重新操作".into());
     }
     match action {
+        "reload_engine" if game == "poe2" => {
+            let root = super::engine_update::active(resources,user);
+            if root == s.root { return snapshot(s); }
+            // Only replace the live session once its complete XML has recalculated.
+            let saved = call(&s.engine, "save_build_xml", json!({}))?;
+            let engine = EngineHandle::spawn(EngineConfig {
+                pob_root: root.clone(),
+                user_dir: user.join("profile"),
+                cache_dir: Some(user.join("cache").join(super::engine_update::version(&root))),
+                data_dir: None,
+            });
+            engine.wait_ready().map_err(|e|format!("新引擎加载失败，保留原构筑：{e}"))?;
+            call(&engine,"load_build_xml",json!({"xml":saved["xml"]}))?;
+            let candidate = Session {
+                root,engine,preview_engine:None, original:s.original.clone(),
+                revision:next_revision, budget:s.budget,original_budget:s.original_budget,simulation:s.simulation
+            };
+            let result=snapshot(&candidate)?;
+            *s=candidate;
+            return Ok(result);
+        }
         "classes" => return call(&s.engine, "list_classes", json!({})),
         "gems" => return call(&s.engine, "list_gems", json!({"limit":3000,"maxLevel":0})),
         "simulation_settings" => {
@@ -447,6 +475,25 @@ fn execute(
                 call(&s.engine, "load_build_xml", json!({"xml":saved["xml"]}))?;
                 return Err(error);
             }
+        }
+        "remove_gem" => {
+            call(
+                &s.engine,
+                "poehub_remove_gem",
+                json!({"groupIndex":number(params,"groupIndex",500)?,"gemIndex":number(params,"gemIndex",100)?}),
+            )?;
+        }
+        "replace_gem" => {
+            let mut arguments = json!({"groupIndex":number(params,"groupIndex",500)?,"gemIndex":number(params,"gemIndex",100)?});
+            if let Some(id) = params["gemId"]
+                .as_str()
+                .filter(|id| !id.is_empty() && id.len() <= 200)
+            {
+                arguments["gemId"] = json!(id);
+            } else {
+                arguments["name"] = json!(text(params, "name", 160)?);
+            }
+            call(&s.engine, "poehub_replace_gem", arguments)?;
         }
         "skill_dps" => {
             let worker = calculation_worker(s, resources, user, game)?;
@@ -576,7 +623,8 @@ fn execute(
                 input
             };
             let slot = text(&params, "slot", 128)?;
-            let arguments = json!({"text":raw,"slot":slot,"apply":true});
+            let auto_slot = action == "preview" && params["autoSlot"] == true;
+            let arguments = json!({"text":raw,"slot":slot,"apply":true,"autoSlot":auto_slot});
             let preview = if action == "preview" {
                 preview_build(s, resources, user, game, arguments)?
             } else {
@@ -743,6 +791,39 @@ fn point_cost(tree: &Value) -> [u64; 3] {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "Uses a locally installed PoE2 engine and an isolated session"]
+    fn switch_engine_with_live_build() {
+        let resources=PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
+        let dir=tempfile::tempdir().unwrap();
+        let state=PobState::default();
+        let user=dir.path();
+        let run=|action, params| execute(&state,&resources,user,"poe2",action,&params).unwrap();
+        let classes=run("classes",json!({}));
+        let cls=classes["classes"].as_array().unwrap().iter().find(|s|s["name"]=="Witch").unwrap();
+        let xml=run("create",json!({"level":90,"classId":cls["id"]}));
+        let original=run("load",json!({"xml":xml["xml"]}));
+        let before=run("add_skill",json!({"revision":original["revision"],"name":"Fireball"}));
+        let dir=PathBuf::from(std::env::var("POB_UPDATE_TEST_DIR").unwrap());
+        let isolated=user.join("engines");
+        let selection=std::fs::read(dir.join("selection.json")).unwrap();
+        let id=serde_json::from_slice::<Value>(&selection).unwrap()["current"].as_str().unwrap().to_owned();
+        assert!(id.starts_with("engine-") && id.chars().all(|c|c.is_ascii_alphanumeric()||c=='-'));
+        fn duplicate(source:&std::path::Path,target:&std::path::Path){
+            std::fs::create_dir_all(target).unwrap();
+            for file in std::fs::read_dir(source).unwrap(){
+                let f=file.unwrap();let path=target.join(f.file_name());
+                if f.file_type().unwrap().is_dir(){duplicate(&f.path(),&path);}else{std::fs::copy(f.path(),path).unwrap();}
+            }
+        }
+        duplicate(&dir.join(&id),&isolated.join(&id));
+        std::fs::write(isolated.join("selection.json"),selection).unwrap();
+        let after=run("reload_engine",json!({"revision":before["revision"]}));
+        assert_ne!(before["engineVersion"],after["engineVersion"]);
+        assert_eq!(before["build"]["level"],after["build"]["level"]);
+        assert!(after["skills"].to_string().contains("Fireball"));
+        assert!(after["stats"]["stats"]["CombinedDPS"].as_f64().unwrap()>0.0);
+    }
+    #[test]
     fn validates_game_xml_and_blocks_entities() {
         assert!(checked_xml("poe1", "<PathOfBuilding></PathOfBuilding>").is_ok());
         assert!(checked_xml("poe2", "<PathOfBuilding2></PathOfBuilding2>").is_ok());
@@ -857,15 +938,25 @@ mod tests {
                 if let Some(mastery) = target["gems"].as_array().into_iter().flatten()
                     .find(|gem| gem["skillId"] == "SupportFireMasteryPlayer" && gem["enabled"] == true)
                 {
-                    assert_eq!(selected["stats"]["stats"]["FireMinBase"].as_f64(), Some(348.0),
-                        "the wand's level 20 skill reaches level 21 with Fire Mastery");
+                    if loaded["engineVersion"] == "0.26.0" {assert_eq!(selected["stats"]["stats"]["FireMinBase"].as_f64(), Some(348.0),
+                        "the wand's level 20 skill reaches level 21 with Fire Mastery");}
                     let toggle_mastery = |enabled| call(&engine, "set_gem", json!({
                         "groupIndex":target["index"], "gemIndex":mastery["index"], "enabled":enabled
                     })).unwrap();
                     toggle_mastery(false);
                     let base = call(&engine, "get_stats", json!({"fields":["FireMinBase"]})).unwrap();
-                    assert_eq!(base["stats"]["FireMinBase"].as_f64(), Some(301.0));
+                    if loaded["engineVersion"] == "0.26.0" {assert_eq!(base["stats"]["FireMinBase"].as_f64(), Some(301.0));}
+                    let without = base["stats"]["FireMinBase"].as_f64().unwrap();
                     toggle_mastery(true);
+                    let enabled = call(&engine, "get_stats", json!({"fields":["FireMinBase"]})).unwrap();
+                    let with = enabled["stats"]["FireMinBase"].as_f64().unwrap();
+                    report["discharge"]["fireMastery"] = json!({"on":with,"off":without});
+                    assert!(with >= without && without > 0.0);
+                    if loaded["engineVersion"] == "0.28.0" {
+                        // Native skill data caps the fire minimum at 1325 (level 30).
+                        assert_eq!(with, 1325.0);
+                        if with == without { assert_eq!(without, 1325.0); }
+                    }
                 }
             }
             call(&engine, "calc_skill", json!({"group":target["index"],"activeSkill":1})).unwrap();
@@ -1156,6 +1247,12 @@ mod tests {
                 let boots = json!({"id":"test-flax","typeLine":"Flax Sandals",
                     "baseType":"Flax Sandals","frameType":0,"ilvl":60,"identified":true,
                     "properties":[],"requirements":[],"explicitMods":[]});
+                let pasted = execute(&state,&resources,&user,game,"preview",&json!({
+                    "revision":settings["revision"],"slot":"Helmet","autoSlot":true,
+                    "text":"稀有度: 稀有\n风暴之履\n麻布鞋履\n--------\n物品等级: 80\n--------\n移动速度提高 30%\n+105 生命上限\n火焰抗性 +32%\n冰霜抗性 +28%"
+                })).unwrap();
+                assert_eq!(pasted["slot"], "Boots");
+                assert!(pasted["after"]["Life"].as_f64().unwrap() > pasted["before"]["Life"].as_f64().unwrap(), "{pasted}");
                 for build in [&settings, &imported] {
                     let revision = &build["revision"];
                     let current = build["stats"]["stats"]["Int"].as_f64().unwrap() as i64;
@@ -1265,6 +1362,13 @@ mod tests {
                 (dps - expected).abs() < 1e-6,
                 "per-skill DPS must match native main-skill calculation"
             );
+            if game == "poe2" {
+                let preview = execute(&state, &resources, &user, game, "preview",
+                    &json!({"revision":with_skill["revision"], "slot":"Ring 1",
+                        "text":"Rarity: Rare\nSpell Test\nGold Ring\nItem Level: 80\nImplicits: 0\n30% increased Fire Damage"})).unwrap();
+                assert_eq!(preview["before"]["CombinedDPS"], with_skill["stats"]["stats"]["CombinedDPS"]);
+                assert!(preview["after"]["CombinedDPS"].as_f64().unwrap() > expected);
+            }
             let live = execute(
                 &state,
                 &resources,
@@ -1336,13 +1440,131 @@ mod tests {
                 removed["stats"]["stats"]["Life"],
                 still["stats"]["stats"]["Life"]
             );
+            // Skill combos: add a support, swap it, remove it, then swap the main
+            // skill and remove it (which drops the now-empty group).
+            let group_of = |snapshot: &Value| -> Value {
+                snapshot["skills"]["socketGroups"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|row| row["index"].as_u64() == Some(group))
+                    .cloned()
+                    .unwrap()
+            };
+            let support_names: Vec<String> = supports["supports"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|row| row["name"].as_str().map(str::to_owned))
+                .collect();
+            assert!(
+                support_names.len() >= 2,
+                "Fireball should have at least two compatible native supports"
+            );
+            let added_support = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "add_skill",
+                &json!({"revision":removed["revision"],"groupIndex":group,"name":support_names[0]}),
+            )
+            .unwrap();
+            let swapped_support = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "replace_gem",
+                &json!({"revision":added_support["revision"],"groupIndex":group,"gemIndex":2,"name":support_names[1]}),
+            )
+            .unwrap();
+            let gems_after_swap = group_of(&swapped_support)["gems"].as_array().unwrap().clone();
+            assert_eq!(gems_after_swap.len(), 2);
+            assert_eq!(gems_after_swap[1]["name"], support_names[1].as_str());
+            assert!(
+                execute(
+                    &state,
+                    &resources,
+                    &user,
+                    game,
+                    "replace_gem",
+                    &json!({"revision":swapped_support["revision"],"groupIndex":group,"gemIndex":2,"name":"Fireball"}),
+                )
+                .is_err(),
+                "a support socket only accepts another support"
+            );
+            let dropped_support = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "remove_gem",
+                &json!({"revision":swapped_support["revision"],"groupIndex":group,"gemIndex":2}),
+            )
+            .unwrap();
+            assert_eq!(group_of(&dropped_support)["gems"].as_array().unwrap().len(), 1);
+
+            let catalog = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "gems",
+                &json!({"revision":dropped_support["revision"]}),
+            )
+            .unwrap();
+            let next_main = catalog["gems"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|gem| {
+                    gem["support"] == false
+                        && gem["name"] != "Fireball"
+                        && gem["granted"].is_null()
+                        && gem["req_level"].as_u64().map_or(true, |level| level <= 90)
+                })
+                .unwrap();
+            let swapped_main = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "replace_gem",
+                &json!({"revision":dropped_support["revision"],"groupIndex":group,"gemIndex":1,"gemId":next_main["gemId"],"name":next_main["name"]}),
+            )
+            .unwrap();
+            assert_eq!(group_of(&swapped_main)["gems"][0]["name"], next_main["name"]);
+            assert_eq!(swapped_main["skills"]["mainSocketGroup"], group);
+            let recalculated = execute(&state, &resources, &user, game, "skill_dps",
+                &json!({"revision":swapped_main["revision"]})).unwrap();
+            let row = recalculated["groups"].as_array().unwrap().iter()
+                .find(|r| r["index"] == group).unwrap();
+            assert_eq!(row["dps"], swapped_main["stats"]["stats"]["CombinedDPS"]);
+            let removed_main = execute(
+                &state,
+                &resources,
+                &user,
+                game,
+                "remove_gem",
+                &json!({"revision":swapped_main["revision"],"groupIndex":group,"gemIndex":1}),
+            )
+            .unwrap();
+            assert!(
+                removed_main["skills"]["socketGroups"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|row| row["index"].as_u64() != Some(group)),
+                "removing the last gem removes the empty group"
+            );
             let reset = execute(
                 &state,
                 &resources,
                 &user,
                 game,
                 "reset",
-                &json!({"revision":removed["revision"]}),
+                &json!({"revision":removed_main["revision"]}),
             )
             .unwrap();
             assert_eq!(reset["pointBudget"][0], 89);
@@ -1533,6 +1755,7 @@ mod tests {
             let resources_for_preview = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
             let user_for_preview = std::env::temp_dir().join("poehub-engine-check").join(game);
             let mut preview_session = Session {
+                    root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join(game),
                 engine: engine.clone(),
                 preview_engine: None,
                 original: String::new(),
@@ -1683,11 +1906,10 @@ mod tests {
                     );
                 }
             }
-            let item_id = call(&engine, "get_items", json!({})).unwrap()["items"][0]["id"].clone();
             let tooltip = call(
                 &engine,
                 "item_tooltip",
-                json!({"itemId":item_id,"slotName":false,"statDifferences":false}),
+                json!({"raw":raw,"slotName":false,"statDifferences":false}),
             )
             .unwrap();
             assert!(!tooltip["lines"].as_array().unwrap().is_empty());
@@ -1724,6 +1946,7 @@ mod tests {
             state.0.lock().unwrap().insert(
                 game.into(),
                 Session {
+                    root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join(game),
                     engine: engine.clone(),
                     preview_engine: None,
                     original: before["xml"].as_str().unwrap().into(),

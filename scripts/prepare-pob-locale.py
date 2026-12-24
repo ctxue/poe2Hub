@@ -7,8 +7,9 @@ import urllib.request
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
+SEASON = json.loads((ROOT / 'scripts/season.json').read_text(encoding='utf-8'))
 REPO = 'Hsiung-Shao/PobTools-zh'
-COMMIT = '20609d0abb681d22ebc0e99e6e00715f52014d3f'
+COMMIT = SEASON['locale']
 
 def fetch(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'poeHub-build'})

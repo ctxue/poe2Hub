@@ -46,9 +46,9 @@ export function loadPobTreeArt(
     loading = (async () => {
       const frames = new Map<string, Frame>();
       if (game === 'poe2') {
-        const modern = version === '1_0';
+        const modern = /^\d+_\d+$/.test(version) && Number(version.split('_')[0]) >= 1;
         if (!modern && version !== '0_5') throw new Error(`尚未安装 ${version} 的天赋图集`);
-        const response = await fetch(modern ? '/pob/tree/poe2/1_0/data.json' : '/tree/data.json');
+        const response = await fetch(modern ? `/pob/tree/poe2/${version}/data.json` : '/tree/data.json');
         if (!response.ok) throw new Error('天赋图集不可用');
         const bundle = await response.json();
         for (const [key, frame] of Object.entries(

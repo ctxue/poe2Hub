@@ -1,10 +1,11 @@
-"""Install the pinned PoE2 1.0 tree atlas used by the matching PoB runtime."""
+"""Install the pinned PoE2 tree atlas used by the matching PoB runtime."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import hashlib,json,urllib.request,time
 ROOT=Path(__file__).resolve().parents[1]
-COMMIT='cefa9992b1882f0a9884e22fc2b1f26606ba39d3'
-VERSION='1_0'
+SEASON = json.loads((ROOT / 'scripts/season.json').read_text(encoding='utf-8'))
+COMMIT=SEASON['bridge']
+VERSION=SEASON['tree']
 def fetch(url):
     for attempt in range(4):
         try:
@@ -30,7 +31,7 @@ def prepare():
         dest=native/relative;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
     with ThreadPoolExecutor(max_workers=12) as pool:
         for index,_ in enumerate(pool.map(install,art['files'].items()),1):
-            if index%50==0:print(f'1.0 tree artwork: {index}/{len(art["files"])}',flush=True)
+            if index%50==0:print(f'{VERSION} tree artwork: {index}/{len(art["files"])}',flush=True)
     frames={}
     for category in ['assets','disabled']:
         for key,rect in art['manifest'][category].items():
@@ -41,5 +42,5 @@ def prepare():
     (public/'data.json').write_text(json.dumps({'version':VERSION,'source':source,'sha256':hashlib.sha256(content).hexdigest(),'frames':frames}),encoding='utf-8')
     (native/'manifest.json').write_text(json.dumps(art['manifest']),encoding='utf-8')
     (native/'files.json').write_text(json.dumps({'files':art['files'],'offline':art['offline']}),encoding='utf-8')
-    print(f'Installed PoE2 1.0 artwork: {len(frames)} frames',flush=True)
+    print(f'Installed PoE2 {VERSION} artwork: {len(frames)} frames',flush=True)
 if __name__=='__main__':prepare()

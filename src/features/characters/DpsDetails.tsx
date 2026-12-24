@@ -56,8 +56,12 @@ export function DpsDetails({
     <section className="dps-details" aria-label="计算数据详情">
       <header>
         <p title={title}>{title}</p>
-        <small>PoB 原生计算</small>
+        <small>PoB {state.engineVersion} · 天赋 {state.build.treeVersion?.replace('_', '.')}</small>
       </header>
+      <p className="text-xs text-muted-foreground">
+        {state.sidebar.notCounted?.count || 0} 条效果未完整识别 · {state.sidebar.warnings.length} 条引擎提示
+        {triggerRateUnavailable && ' · 触发频率未知'}
+      </p>
       <dl className="pob-stats">
         {[...damageKeys, ...groups.生存, ...groups.防御, ...groups.属性].map((key) => (
           <div key={key}>
@@ -73,7 +77,11 @@ export function DpsDetails({
       {triggerRateUnavailable && (
         <details className="dps-unsupported-details">
           <summary>查看非暴击击中范围（当前战斗配置）</summary>
-          <dl className="pob-stats">
+          <p className="text-xs text-muted-foreground">
+        {state.sidebar.notCounted?.count || 0} 条效果未完整识别 · {state.sidebar.warnings.length} 条引擎提示
+        {triggerRateUnavailable && ' · 触发频率未知'}
+      </p>
+      <dl className="pob-stats">
             {damageRanges.map(([type, label]) => {
               const max = stats[`${type}Max`];
               if (typeof max !== 'number' || max <= 0) return null;

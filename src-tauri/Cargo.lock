@@ -2963,6 +2963,8 @@ dependencies = [
  "pob-engine",
  "regex",
  "reqwest 0.12.28",
+ "ring",
+ "semver",
  "serde",
  "serde_json",
  "sha2",
@@ -2974,6 +2976,7 @@ dependencies = [
  "tempfile",
  "url",
  "window-vibrancy",
+ "windows",
  "windows-sys 0.101.0",
 ]
 
@@ -3239,7 +3242,9 @@ checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
 dependencies = [
  "base64 0.22.1",
  "bytes",
+ "futures-channel",
  "futures-core",
+ "futures-util",
  "http",
  "http-body",
  "http-body-util",

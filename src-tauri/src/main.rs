@@ -7,7 +7,9 @@ mod market;
 mod native_trade;
 mod panel;
 mod pob;
+mod engine_update;
 mod pob_locale;
+mod price;
 mod profile;
 mod windows;
 
@@ -139,22 +141,32 @@ async fn read_role(window: WebviewWindow, input: String) -> Result<profile::Role
 }
 
 #[tauri::command]
-async fn save_pob_xml(window: WebviewWindow, game: String, xml: String) -> Result<Option<String>, String> {
+async fn save_pob_xml(
+    window: WebviewWindow,
+    game: String,
+    xml: String,
+) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
     authorize(&window)?;
     pob::checked_xml(&game, &xml)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let selected = window.dialog().file()
+        let selected = window
+            .dialog()
+            .file()
             .set_parent(&window.window())
             .set_title("导出当前构筑 XML")
             .set_file_name(format!("poehub-{game}-build.xml"))
             .add_filter("PoB 构筑 XML", &["xml"])
             .blocking_save_file();
-        let Some(selected) = selected else { return Ok(None); };
+        let Some(selected) = selected else {
+            return Ok(None);
+        };
         let path = selected.into_path().map_err(|_| "保存路径无效")?;
         std::fs::write(&path, xml.as_bytes()).map_err(|error| format!("无法保存 XML · {error}"))?;
         Ok(Some(path.display().to_string()))
-    }).await.map_err(|_| "XML 导出中断")?
+    })
+    .await
+    .map_err(|_| "XML 导出中断")?
 }
 
 #[tauri::command]
@@ -176,6 +188,16 @@ fn set_mica_alt(window: tauri::WebviewWindow, enabled: bool) -> bool {
 
 fn main() {
     tauri::Builder::default()
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                for (label, tip) in window.app_handle().webview_windows() {
+                    if !label.starts_with("price-tip") {
+                        continue;
+                    }
+                    let _ = tip.destroy();
+                }
+            }
+        })
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -216,6 +238,7 @@ fn main() {
         .manage(panel::PanelState::default())
         .manage(pob::PobState::default())
         .manage(native_trade::TradeState::default())
+        .manage(price::PriceState::default())
         .invoke_handler(tauri::generate_handler![
             open_destination,
             session_status,
@@ -224,6 +247,15 @@ fn main() {
             set_panel,
             set_mica_alt,
             native_trade::native_trade,
+            price::price_configure,
+            price::price_clipboard,
+            price::price_tip,
+            price::price_resize,
+            price::price_pin,
+            price::price_market,
+            price::price_dismiss,
+            price::price_drag,
+            price::price_ready,
             currency::currency_data,
             currency::price_alert,
             loot::loot_prices,
@@ -231,6 +263,7 @@ fn main() {
             loot::loot_filter_source,
             loot::loot_filter_preview,
             pob::pob_action,
+            engine_update::engine_update,
             save_pob_xml
         ])
         .run(tauri::generate_context!())
@@ -255,7 +288,9 @@ mod icon_tests {
         for icon in [&APP_ICON, &TRAY_ICON] {
             let pixels = icon.rgba().chunks_exact(4);
             assert!(pixels.clone().any(|pixel| pixel[3] == 0));
-            assert!(pixels.clone().any(|pixel| pixel[3] == 255 && pixel[2] > pixel[0]));
+            assert!(pixels
+                .clone()
+                .any(|pixel| pixel[3] == 255 && pixel[2] > pixel[0]));
         }
     }
 }

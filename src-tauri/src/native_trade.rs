@@ -138,6 +138,12 @@ async fn request(
     Ok(value)
 }
 
+fn allows_price_query(label: &str, game: &str, action: &str) -> bool {
+    super::price::is_tip(label)
+        && game == "poe2"
+        && matches!(action, "catalog" | "search" | "fetch")
+}
+
 #[tauri::command]
 pub async fn native_trade(
     app: tauri::AppHandle,
@@ -146,7 +152,10 @@ pub async fn native_trade(
     action: String,
     params: Value,
 ) -> Result<Value, String> {
-    super::authorize(&window)?;
+    // The local price card only needs PoE2 read operations, with the same session and limits.
+    if !allows_price_query(window.label(), &game, &action) {
+        super::authorize(&window)?;
+    }
     api(&game)?;
     if params.to_string().len() > 65_536 {
         return Err("搜索条件过多".into());
@@ -320,6 +329,20 @@ async fn run(
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn repricing_after_pinning_only_allows_market_reads() {
+        for label in ["price-tip", "price-tip-1", "price-tip-27"] {
+            for action in ["catalog", "search", "fetch"] {
+                assert!(super::allows_price_query(label, "poe2", action));
+            }
+            assert!(!super::allows_price_query(label, "poe1", "search"));
+            assert!(!super::allows_price_query(label, "poe2", "login"));
+        }
+        for label in ["price-tip-", "price-tip-other", "trade"] {
+            assert!(!super::allows_price_query(label, "poe2", "search"));
+        }
+    }
+
     use super::*;
     #[test]
     fn endpoints_cannot_escape_official_api_and_cache_is_game_scoped() {

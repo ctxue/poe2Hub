@@ -803,13 +803,24 @@
   gap: 8px;
 }
 .skill-edit-fields > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px 70px;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 6px 8px;
 }
 .skill-edit-fields > div > span {
   font-size: 11px;
+}
+.skill-edit-fields .skill-gem-name {
+  flex: 1 1 100px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.skill-gem-name small {
+  font-size: 9px;
+  color: var(--muted);
 }
 .skill-edit-fields label {
   display: flex;
@@ -822,6 +833,45 @@
   height: 27px;
   width: 44px;
   padding: 0 4px;
+}
+.skill-edit-fields .skill-gem-action {
+  height: 27px;
+  padding: 0 7px;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.skill-edit-fields .skill-gem-action svg {
+  width: 12px;
+  height: 12px;
+}
+.skill-edit-fields .skill-gem-action:hover {
+  color: var(--foreground);
+}
+.skill-replace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 2px;
+  font-size: 11px;
+}
+.skill-replace-row > span {
+  color: var(--muted);
+}
+.skill-replace-row input {
+  height: 27px;
+  width: 160px;
+  font-size: 11px;
+}
+.skill-replace-row button {
+  height: 27px;
+  font-size: 10px;
+}
+.skill-granted-note {
+  margin: 0 10px 6px;
+  font-size: 10px;
+  color: var(--muted);
 }
 .skill-add {
   font-size: 11px;
@@ -863,8 +913,8 @@
 
 /* Stable skill columns: compact primary, aligned supports, native DPS, edit action. */
 .linked-skill-row {
-  grid-template-columns: 160px minmax(60px, 1fr) 75px 25px;
-  gap: 10px;
+  grid-template-columns: minmax(84px, 150px) minmax(0, 1fr) 78px 25px;
+  gap: 8px;
 }
 .linked-supports .skill-icon:before {
   display: none;
@@ -872,6 +922,8 @@
 .skill-dps {
   display: grid;
   gap: 3px;
+  justify-items: end;
+  min-width: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -882,6 +934,20 @@
 .skill-dps strong {
   font-size: 11px;
   font-weight: 600;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+.skill-dps-retry {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 9px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.skill-dps-retry:hover {
   color: var(--foreground);
 }
 .trade-drag-preview {
@@ -994,7 +1060,7 @@
 }
 @media (max-width: 1200px) {
   .linked-skill-row {
-    grid-template-columns: 130px minmax(50px, 1fr) 62px 22px;
+    grid-template-columns: minmax(80px, 120px) minmax(0, 1fr) 62px 22px;
     gap: 7px;
   }
   .linked-skill-main {

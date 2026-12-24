@@ -1,3 +1,4 @@
+import { useEngineVersion } from '../settings/EngineSettings';
 import { Plans, type Restore } from './Plans';
 import { makePlan, savePlan } from './archive';
 import { ItemRollEditor } from './ItemRollEditor';
@@ -11,7 +12,8 @@ import { useOverlayAnchor } from '../../lib/useOverlayAnchor';
 import { command } from '../../lib/desktop';
 import { SimulationSettings } from './Simulation';
 import { toast, messageAnchor } from '../../lib/message';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { PricePreview } from '../price/preview';
 import { ClipboardList, ShoppingBag } from 'lucide-react';
 import { FloatingPanel } from '../../components/ui/floating-panel';
 import { Sheet } from '../../components/ui/sheet';
@@ -341,6 +343,20 @@ export function PobWorkspace({
           }, 1600);
           setState(s);
           setPreview(undefined);
+          if (action === 'replace_gem') {
+            const after = s.stats.stats;
+            const hit = after.TriggerRateUnavailable === true;
+            const metric = hit ? 'AverageHit' : 'CombinedDPS';
+            const previous = snapshot.stats.stats;
+            const sameGroup = snapshot.skills.mainSocketGroup === params.groupIndex;
+            const from = sameGroup && hit === (previous.TriggerRateUnavailable === true)
+              ? previous[metric] : undefined;
+            const to = after[metric];
+            const skill = typeof after.SelectedSkillName === 'string' ? t(after.SelectedSkillName) : '当前技能';
+            const comparison = typeof from === 'number' && typeof to === 'number'
+              ? `${formatStat(from)} → ${formatStat(to)}` : formatStat(to);
+            toast.success(`${skill} · ${hit ? '平均击中伤害' : 'DPS'} ${comparison}`, { duration: 4000 });
+          }
           if (action === 'trade_equip') {
             if (typeof params.slot === 'string') setSlot(params.slot);
             setTradeCandidate(undefined);
@@ -382,6 +398,19 @@ export function PobWorkspace({
       }
     }
   }
+  const selectedEngine = useEngineVersion();
+  const migrationAttempt = useRef('');
+  useEffect(() => {
+    if (!active || !state || busy || !selectedEngine || game !== 'poe2') return;
+    if (state.engineVersion === selectedEngine) {
+      migrationAttempt.current = '';
+      return;
+    }
+    const key = `${state.revision}:${selectedEngine}`;
+    if (migrationAttempt.current === key) return;
+    migrationAttempt.current = key;
+    void act('reload_engine');
+  }, [active, state, busy, selectedEngine, game]);
   function previewTrade(
     id: string,
     target: string,
@@ -398,6 +427,26 @@ export function PobWorkspace({
     setFloatingOpen(true);
     void act('trade_preview', { listingId: id, slot: target, autoSlot, offer, save });
   }
+  const check = useContext(PricePreview);
+  useEffect(() => {
+    if (!check || !active || !state || busy || !slot || working.current) return;
+    check.consume();
+    setTab('装备');
+    setMarketOpen(false);
+    setOwnedOpen(false);
+    setShoppingOpen(false);
+    setPreview(undefined);
+    if ('offer' in check.pending) {
+      const { offer } = check.pending;
+      previewTrade(offer.id, slot, true, offer);
+    } else {
+      const { text } = check.pending;
+      setCandidate(text);
+      setTradeCandidate(undefined);
+      setTradeOffer(undefined);
+      void act('preview', { text, slot, autoSlot: true });
+    }
+  }, [active, check, state, busy, slot]);
   const inspect: Inspect = (item, event) => {
     if (!active || tab !== '装备' || tradeDragging) return;
     const trigger = event.currentTarget;
