@@ -98,3 +98,17 @@ npm run tauri -- build --config src-tauri/tauri.bundle.conf.json --ci
 PoB 桥接来自 [PoB Redux](https://github.com/pobredux/pob-redux)，版本与许可见 [vendor/pob-engine](vendor/pob-engine)。计算数据来自 [PathOfBuildingCommunity](https://github.com/PathOfBuildingCommunity)，中文字典来自 [PobTools-zh](https://github.com/Hsiung-Shao/PobTools-zh)，来源及许可随 [运行资源目录](src-tauri/resources) 保留。游戏贴图归 Grinding Gear Games 或各自权利人所有。
 
 软件使用本机 WebView 保存官方会话，构筑和计算在本地处理。项目与 Grinding Gear Games、腾讯或 WeGame 无官方隶属关系。
+
+### 赛季更新和引擎版本
+
+在「设置 → 计算引擎」检查 GitHub 正式版。默认启动检查，自动安装需要用户开启。更新会下载上游 Lua 代码，验证文件并试算后切换。返回角色页时重新加载当前构筑。遇到兼容问题，可切换至上一版本。
+
+发布页中带有 `-pob-0.28.0` 的 ZIP 已内置 0.28.0。普通 0.2.1 包内置 0.26.0，两者任选其一并完整解压到新目录。首次安装没有上一版本可回退。
+
+| 更新项 | 维护入口 | 换季验证 |
+| --- | --- | --- |
+| PoB 技能、装备、词缀、天赋计算 | 应用内独立更新，后端见 `src-tauri/src/engine_update.rs` | 校验、换装、技能替换、新旧构筑导入和回退 |
+| 内置基线、桥接、中文词典、天赋图集 | `scripts/season.json` 和对应的 prepare、sync 脚本 | 检查上游接口、国服别名、天赋图标、任务点和未识别词缀 |
+| 国服分享、市集、通货和过滤器 | 各平台接口与应用适配代码 | 核对赛季 ID、报价单位、装备分类、查价和过滤规则 |
+
+维护者可用 Python 3.11+ 运行 `python scripts/package-engine.py <原版ZIP> <已验证引擎目录>` 生成独立引擎便携包。仅使用可信的构建输入。脚本校验清单并排除用户构筑，发布前还需解压复测。更新引擎不会自动补全 WeGame 分享缺少的战斗条件。
